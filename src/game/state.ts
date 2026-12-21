@@ -1,0 +1,186 @@
+import { items, shop } from '../content/items'
+import { home, locations, quest } from '../content/locations'
+import { spells } from '../content/spells'
+import { itemPrice, maxHealth, maxMana, tuning, xpToNext } from './rules'
+import { type Attribute, type GameState, type Hero, type Slot, equipmentSlots } from './types'
+
+export function newGame(): GameState {
+  const hero: Hero = {
+    level: 1, xp: 0, gold: tuning.initialGold, health: 0, mana: 0, points: 0,
+    stats: { Strength: 3, Toughness: 3, Dexterity: 4, Perception: 3, Intelligence: 3, Devotion: 2, Charisma: 2 },
+    inventory: { rustedSword: 1, wornCoat: 1, tonic: 2, draught: 1 },
+    equipment: { weapon: 'rustedSword', chest: 'wornCoat', usable1: 'tonic', usable2: 'draught' },
+    spells: ['spark', 'mend', null],
+  }
+  restoreHero(hero)
+  return { hero, location: home.id, victories: {}, questClaimed: false, encounter: null }
+}
+
+function restoreHero(hero: Hero) {
+  hero.health = maxHealth(hero)
+  hero.mana = maxMana(hero)
+}
+
+export function gainXp(hero: Hero, amount: number) {
+  const previousLevel = hero.level
+  hero.xp += amount
+  while (hero.xp >= xpToNext(hero.level)) {
+    hero.xp -= xpToNext(hero.level)
+    hero.level++
+    hero.points += tuning.pointsPerLevel
+  }
+  if (hero.level > previousLevel) {
+    restoreHero(hero)
+    return `You reached level ${hero.level}. Health and mana restored. Spend attribute points in your hero panel.`
+  }
+}
+
+export function canManage(state: GameState) {
+  return state.encounter?.outcome !== 'fighting' && state.encounter?.outcome !== 'lost'
+}
+
+export function train(state: GameState, attribute: Attribute) {
+  const { hero } = state
+  if (!canManage(state) || hero.points < 1) return
+  const health = maxHealth(hero)
+  const mana = maxMana(hero)
+  hero.stats[attribute]++
+  hero.points--
+  hero.health += maxHealth(hero) - health
+  hero.mana += maxMana(hero) - mana
+  return `${attribute} increased to ${hero.stats[attribute]}.`
+}
+
+export function travel(state: GameState, id: string) {
+  if (state.encounter || (id !== home.id && !Object.hasOwn(locations, id))) return false
+  state.location = id
+  return true
+}
+
+export function rest(state: GameState) {
+  if (state.location !== home.id || state.encounter) return
+  restoreHero(state.hero)
+  return 'You rest by the village fire. Health and mana restored.'
+}
+
+export function questStatus(state: GameState) {
+  if (state.questClaimed) return 'Complete'
+  return state.victories[quest.destination] ? 'Ready to report' : 'In progress'
+}
+
+export function claimQuest(state: GameState) {
+  if (state.location !== home.id || state.encounter || questStatus(state) !== 'Ready to report') return
+  state.questClaimed = true
+  state.hero.gold += quest.gold
+  const level = gainXp(state.hero, quest.xp)
+  return `Quest complete. You received ${quest.gold} gold and ${quest.xp} XP.${level ? ' ' + level : ''}`
+}
+
+export function carried(hero: Hero, id: string) {
+  return hero.inventory[id] ?? 0
+}
+
+export function isEquipped(hero: Hero, id: string) {
+  return Object.values(hero.equipment).includes(id)
+}
+
+export function addItem(hero: Hero, id: string) {
+  hero.inventory[id] = carried(hero, id) + 1
+}
+
+function removeItem(hero: Hero, id: string) {
+  if (hero.inventory[id] > 1) {
+    hero.inventory[id]--
+    return
+  }
+  delete hero.inventory[id]
+  for (const slot of equipmentSlots) {
+    if (hero.equipment[slot] === id) delete hero.equipment[slot]
+  }
+}
+
+export function canBuy(state: GameState, id: string) {
+  const { hero } = state
+  return shop.stock.includes(id) && hero.gold >= itemPrice(hero, id, false)
+    && (items[id].type === 'usable' || !carried(hero, id))
+}
+
+export function trade(state: GameState, id: string, sale: boolean) {
+  if (state.location !== home.id || state.encounter || !Object.hasOwn(items, id)) return
+  const { hero } = state
+  const price = itemPrice(hero, id, sale)
+  if (sale) {
+    if (carried(hero, id) <= Number(isEquipped(hero, id))) return
+    removeItem(hero, id)
+    hero.gold += price
+    return `Sold ${items[id].name} for ${price} gold.`
+  }
+  if (!canBuy(state, id)) return
+  hero.gold -= price
+  addItem(hero, id)
+  return `Bought ${items[id].name} for ${price} gold.`
+}
+
+export function equip(state: GameState, id: string) {
+  const { hero } = state
+  if (!canManage(state) || !carried(hero, id) || isEquipped(hero, id)) return
+  const item = items[id]
+  if (item.type === 'loot') return
+  if (item.type === 'shield' && hero.equipment.weapon && items[hero.equipment.weapon].twoHanded) {
+    return 'Unequip your two-handed weapon before equipping a shield.'
+  }
+  const options = equipmentSlots.filter(slot => slot === item.type || slot.replace(/\d$/, '') === item.type)
+  const slot = options.find(option => !hero.equipment[option]) ?? options[0]
+  const replaced = hero.equipment[slot]
+  hero.equipment[slot] = id
+  const blockedShield = item.twoHanded && hero.equipment.shield
+  if (blockedShield) delete hero.equipment.shield
+  return `Equipped ${item.name}.${replaced ? ` Removed ${items[replaced].name}.` : ''}${blockedShield ? ` Removed ${items[blockedShield].name}.` : ''}`
+}
+
+export function unequip(state: GameState, slot: Slot) {
+  const id = state.hero.equipment[slot]
+  if (!canManage(state) || !id) return
+  delete state.hero.equipment[slot]
+  return `Unequipped ${items[id].name}.`
+}
+
+export function restoreWithItem(hero: Hero, id: string) {
+  if (!carried(hero, id)) return
+  const item = items[id]
+  if (!item.restore) return
+  const health = Math.min(maxHealth(hero) - hero.health, item.restore.health ?? 0)
+  const mana = Math.min(maxMana(hero) - hero.mana, item.restore.mana ?? 0)
+  if (!health && !mana) return
+  hero.health += health
+  hero.mana += mana
+  removeItem(hero, id)
+  const restored = [health ? `${health} health` : '', mana ? `${mana} mana` : ''].filter(Boolean).join(' and ')
+  return `Used ${item.name}. Restored ${restored}.`
+}
+
+export function attune(state: GameState, id: string) {
+  const { hero } = state
+  if (!canManage(state) || !Object.hasOwn(spells, id) || hero.level < spells[id].level || hero.spells.includes(id)) return
+  const slot = hero.spells.indexOf(null)
+  if (slot < 0) return 'Clear a spell slot before attuning another spell.'
+  hero.spells[slot] = id
+  return `Attuned ${spells[id].name}.`
+}
+
+export function forget(state: GameState, slot: number) {
+  const id = state.hero.spells[slot]
+  if (!canManage(state) || !id) return
+  state.hero.spells[slot] = null
+  return `Unattuned ${spells[id].name}.`
+}
+
+export function leaveEncounter(state: GameState) {
+  if (!state.encounter || state.encounter.outcome === 'fighting') return
+  if (state.encounter.outcome === 'lost') {
+    state.hero.gold -= Math.floor(state.hero.gold * tuning.defeatGoldLoss)
+    restoreHero(state.hero)
+  }
+  if (state.encounter.outcome !== 'won') state.location = home.id
+  state.encounter = null
+}

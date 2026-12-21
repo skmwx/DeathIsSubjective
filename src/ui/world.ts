@@ -1,0 +1,113 @@
+import { items, shop } from '../content/items'
+import { home, locations, quest } from '../content/locations'
+import { itemPrice } from '../game/rules'
+import { canBuy, carried, isEquipped, questStatus } from '../game/state'
+import type { GameState } from '../game/types'
+import { artwork, button, icon, pageTitle } from './common'
+import { itemRow } from './hero'
+
+export function worldView(state: GameState) {
+  if (state.location !== home.id) return locationView(state)
+  const destinations = Object.entries(locations).map(([id, place]) => {
+    const cleared = !!state.victories[id]
+    return `<button class="destination panel" data-action="travel" data-id="${id}">
+      <div class="destination-art" style="--art:url('${artwork(place.art)}')">
+        <span class="level-tag level-${place.level}">${icon(cleared ? 'check' : 'skull')}${cleared ? 'Cleared' : `Level ${place.level}`}</span>
+      </div>
+      <div class="destination-copy">
+        <div class="destination-title"><h3>${place.name}</h3>${icon('arrow')}</div>
+        <p>${place.description}</p>
+      </div>
+    </button>`
+  }).join('')
+  const status = questStatus(state)
+  return `<section class="scene panel" style="--art:url('${artwork(home.art)}')">
+    <span class="scene-tag">${icon('shield')} Safe Haven</span>
+    <div class="scene-copy">
+      <div class="eyebrow">${icon('pin')}${home.region}</div>
+      <h1 tabindex="-1">${home.name}</h1>
+      <p>${home.description}</p>
+      <div class="actions">
+        ${button('open', 'Visit the shop', { id: 'shop', symbol: 'shop', style: 'primary' })}
+        ${button('rest', 'Rest at the fire', { symbol: 'fire', style: 'translucent' })}
+      </div>
+    </div>
+  </section>
+  <section class="exploration" aria-labelledby="destinations-heading">
+    <div class="section-title"><h2 id="destinations-heading">${icon('compass')} Beyond the Walls</h2><span>${Object.keys(locations).length} destinations</span></div>
+    <div class="destinations">${destinations}</div>
+  </section>
+  <button class="quest-banner panel" data-action="open" data-id="journal">
+    <span class="tile-icon">${icon('book')}</span>
+    <span class="quest-caption"><span class="eyebrow">Quest Journal</span><strong>${quest.name}</strong></span>
+    <span class="quest-status ${status !== 'In progress' ? 'positive' : ''}">${status}</span>
+    ${icon('chevron')}
+  </button>`
+}
+
+function locationView(state: GameState) {
+  const place = locations[state.location]
+  const wins = state.victories[state.location] ?? 0
+  return `<section class="scene outing panel" style="--art:url('${artwork(place.art)}')">
+    <span class="scene-tag">${icon('skull')} Recommended level ${place.level}</span>
+    <div class="scene-copy">
+      <div class="eyebrow">${icon('pin')}${place.terrain}</div>
+      <h1 tabindex="-1">${place.name}</h1>
+      <p>${place.description}</p>
+      <div class="actions">
+        ${button('fight', wins ? 'Search for another encounter' : 'Search for an encounter', { symbol: 'sword', style: 'primary' })}
+        ${button('travel', 'Return to Greyhollow', { id: home.id, symbol: 'back', style: 'translucent' })}
+      </div>
+    </div>
+  </section>
+  ${wins ? `<p class="panel-note">${icon('check')}${wins} ${wins === 1 ? 'encounter' : 'encounters'} won here.</p>` : ''}`
+}
+
+export function shopView(state: GameState, sale: boolean) {
+  const { hero } = state
+  const stock = sale ? Object.keys(hero.inventory) : shop.stock
+  const rows = stock.map(id => {
+    const owned = carried(hero, id)
+    const price = itemPrice(hero, id, sale)
+    const equipped = sale && owned <= Number(isEquipped(hero, id))
+    const alreadyOwned = !sale && owned > 0 && items[id].type !== 'usable'
+    const label = equipped ? 'Equipped' : alreadyOwned ? 'Owned' : sale ? 'Sell' : 'Buy'
+    return itemRow(id, `<span class="price">${icon('coin')}${price} g</span>
+      ${button(sale ? 'sell' : 'buy', label, { id, disabled: sale ? equipped : !canBuy(state, id) })}`, sale ? owned : undefined)
+  }).join('')
+  return `<section class="subpage panel">
+    ${button('open', 'Back to Greyhollow', { id: 'world', symbol: 'back', style: 'link-button' })}
+    ${pageTitle(shop.name, shop.description, 'shop')}
+    <div class="section-toolbar">
+      <div class="segmented" aria-label="Trade mode">
+        <button data-action="trade-mode" data-id="buy" aria-pressed="${!sale}">Buy</button>
+        <button data-action="trade-mode" data-id="sell" aria-pressed="${sale}">Sell</button>
+      </div>
+      <span class="price">${icon('coin')}${hero.gold} gold</span>
+    </div>
+    <div class="rows">${rows || '<p class="empty">Your pack is empty.</p>'}</div>
+  </section>`
+}
+
+export function journalView(state: GameState) {
+  const status = questStatus(state)
+  const ready = status === 'Ready to report'
+  const atHome = state.location === home.id && !state.encounter
+  return `<section class="subpage panel">
+    ${pageTitle('Quest Journal', 'Keep track of unfinished business in the Ashen Marches.', 'book')}
+    <article class="quest-detail">
+      <div class="eyebrow">${quest.giver}</div>
+      <h2>${quest.name}</h2>
+      <p>${quest.description}</p>
+      <div class="quest-objectives">
+        <p>${icon(state.victories[quest.destination] ? 'check' : 'sword')} Defeat the threat on Hollow Road</p>
+        <p>${icon(state.questClaimed ? 'check' : 'pin')} Report to the Greyhollow watch</p>
+      </div>
+      <div class="actions"><span class="quest-status ${status !== 'In progress' ? 'positive' : ''}">${status}</span>
+        <span class="price">${icon('coin')}${quest.gold} gold · ${quest.xp} XP</span></div>
+      ${ready ? (atHome
+        ? button('claim', 'Report to the watch', { symbol: 'check', style: 'primary' })
+        : '<p>Return to Greyhollow to collect the reward.</p>') : ''}
+    </article>
+  </section>`
+}

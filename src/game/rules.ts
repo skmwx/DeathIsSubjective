@@ -1,0 +1,118 @@
+import { items } from '../content/items'
+import type { Attack, DamageType, Hero, Opponent } from './types'
+
+export const tuning = {
+  initialGold: 28,
+  levelXp: 30,
+  xpIncrease: 20,
+  pointsPerLevel: 3,
+  baseHealth: 30,
+  healthPerLevel: 5,
+  healthPerToughness: 4,
+  baseMana: 10,
+  manaPerLevel: 3,
+  manaPerDevotion: 3,
+  buyMultiplier: 1.15,
+  sellMultiplier: 0.6,
+  charismaRate: 0.025,
+  maximumDiscount: 0.25,
+  defeatGoldLoss: 0.2,
+  escapeBase: 0.6,
+  escapePerLevel: 0.12,
+  guardDamageMultiplier: 0.5,
+  guardMana: 2,
+  enemyGuardEvasion: 0.12,
+  hitFloor: 0.25,
+  itemHitCap: 0.9,
+  guaranteedHitRatio: 2,
+  dexterityThreshold: 200,
+  damageLevelFactor: 0.75,
+  damageStatFactor: 0.05,
+  maxMitigation: 0.75,
+  maxOpponents: 3,
+}
+
+export function xpToNext(level: number) {
+  return tuning.levelXp + (level - 1) * tuning.xpIncrease
+}
+
+export function maxHealth(hero: Hero) {
+  return tuning.baseHealth + (hero.level - 1) * tuning.healthPerLevel + hero.stats.Toughness * tuning.healthPerToughness
+}
+
+export function maxMana(hero: Hero) {
+  return tuning.baseMana + (hero.level - 1) * tuning.manaPerLevel + hero.stats.Devotion * tuning.manaPerDevotion
+}
+
+export function defenses(hero: Hero) {
+  const equipped = Object.values(hero.equipment).map(id => items[id])
+  return {
+    defense: equipped.reduce((total, item) => total + (item.defense ?? 0), 0),
+    protection: equipped.reduce((total, item) => total + (item.protection ?? 0), 0),
+    resistance: equipped.reduce((total, item) => total + (item.resistance ?? 0), 0),
+  }
+}
+
+export function playerHitChance(level: number, enemyLevel: number, stat: number, itemBonus = 0) {
+  const ratio = level / enemyLevel
+  const base = 0.5 + 0.5 * stat / (stat + level)
+  let chance = 1
+  if (ratio < 1) {
+    chance = tuning.hitFloor + (base - tuning.hitFloor) * ratio
+  } else if (ratio < tuning.guaranteedHitRatio) {
+    chance = base + (1 - base) * (ratio - 1)
+  }
+  return chance < tuning.itemHitCap ? Math.min(tuning.itemHitCap, chance + itemBonus / 10) : chance
+}
+
+export function playerDamage(level: number, enemyLevel: number, stat: number, baseDamage: number) {
+  const levelScale = 1 + tuning.damageLevelFactor * (level - enemyLevel) / (level + enemyLevel)
+  const effectiveStat = stat <= level ? stat : level + level * Math.log(stat / level)
+  return baseDamage * levelScale * (1 + tuning.damageStatFactor * effectiveStat)
+}
+
+export function enemyPhysicalHitChance(hero: Hero, level: number) {
+  const dexterity = hero.stats.Dexterity
+  const threshold = tuning.dexterityThreshold
+  const divisor = dexterity < threshold
+    ? dexterity / threshold
+    : (threshold + Math.sqrt(dexterity - threshold)) / threshold
+  return Math.min(tuning.itemHitCap, level / hero.level) / divisor
+}
+
+export function enemyHitChance(hero: Hero, enemy: Opponent, attack: Attack) {
+  if (attack.type === 'magical') {
+    return Math.min(1, attack.chance * Math.sqrt(enemy.level / hero.level))
+  }
+  const evasion = Math.min(tuning.maxMitigation, defenses(hero).defense / 100)
+  return Math.min(1, enemyPhysicalHitChance(hero, enemy.level)) * attack.chance * (1 - evasion)
+}
+
+export function incomingDamage(hero: Hero, enemy: Opponent, attack: Attack, guarding: boolean) {
+  const { protection, resistance } = defenses(hero)
+  const damage = attack.type === 'physical'
+    ? attack.damage + enemy.physicalAttack - protection
+    : (attack.damage + enemy.magicalAttack) * (1 - Math.min(tuning.maxMitigation, resistance / 100))
+  return Math.max(1, Math.round(damage * (guarding ? tuning.guardDamageMultiplier : 1)))
+}
+
+export function attackDetails(hero: Hero, enemy: Opponent, type: DamageType, power: number, bonus: number, guarded: boolean) {
+  const accuracyStat = type === 'physical' ? 'Dexterity' : 'Perception'
+  const damageStat = type === 'physical' ? 'Strength' : 'Intelligence'
+  const chance = playerHitChance(hero.level, enemy.level, hero.stats[accuracyStat], bonus)
+  const evasion = enemy.defense / 100 + (guarded ? tuning.enemyGuardEvasion : 0)
+  return {
+    chance: chance === 1 ? chance : Math.max(tuning.hitFloor, chance - evasion),
+    damage: Math.max(1, Math.round(playerDamage(hero.level, enemy.level, hero.stats[damageStat], power))),
+  }
+}
+
+export function escapeChance(hero: Hero, enemyLevel: number) {
+  return Math.min(0.9, Math.max(0.25, tuning.escapeBase + (hero.level - enemyLevel) * tuning.escapePerLevel))
+}
+
+export function itemPrice(hero: Hero, id: string, sale: boolean) {
+  const adjustment = Math.min(tuning.maximumDiscount, hero.stats.Charisma * tuning.charismaRate)
+  const multiplier = sale ? tuning.sellMultiplier * (1 + adjustment) : tuning.buyMultiplier * (1 - adjustment)
+  return Math.max(1, Math.round(items[id].value * multiplier))
+}
