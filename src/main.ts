@@ -50,7 +50,7 @@ function content() {
 
 function render() {
   const world = state.encounter ? 'Battle' : 'World'
-  const locationName = state.location === home.id ? home.name : locations[state.location].name
+  const locationName = locations[state.location].name
   const pageName = { world: locationName, journal: 'Journal', shop: 'Shop', equipment: 'Equipment', inventory: 'Inventory', spells: 'Spells' }[view]
   app.innerHTML = `<header class="topbar"><div class="topbar-inner">
     <button class="brand" data-action="open" data-id="world" aria-label="Death Is Subjective — World">

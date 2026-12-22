@@ -51,8 +51,12 @@ export function train(state: GameState, attribute: Attribute) {
   return `${attribute} increased to ${hero.stats[attribute]}.`
 }
 
+export function travelRoutes(state: GameState) {
+  return state.encounter ? [] : locations[state.location].routes
+}
+
 export function travel(state: GameState, id: string) {
-  if (state.encounter || (id !== home.id && !Object.hasOwn(locations, id))) return false
+  if (!travelRoutes(state).includes(id)) return false
   state.location = id
   return true
 }

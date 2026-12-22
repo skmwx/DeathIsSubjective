@@ -14,10 +14,10 @@ export type CombatAction =
   | { kind: 'escape' }
 
 export function startEncounter(state: GameState) {
-  const place = locations[state.location]
-  if (state.encounter || !place) return false
+  const mobList = locations[state.location]?.mobList
+  if (state.encounter || !mobList?.length) return false
   const wins = state.victories[state.location] ?? 0
-  const party = place.encounters[wins % place.encounters.length].slice(0, tuning.maxOpponents)
+  const party = mobList[wins % mobList.length].slice(0, tuning.maxOpponents)
   const enemies = party.map(id => ({ id, health: opponents[id].health, guarding: false }))
   const names = enemies.map(enemy => opponents[enemy.id].name).join(', ')
   state.encounter = { enemies, turn: 1, log: [`You encounter ${names}.`], outcome: 'fighting' }
@@ -127,18 +127,19 @@ function rewardVictory(state: GameState, encounter: Encounter) {
   state.victories[state.location] = (state.victories[state.location] ?? 0) + 1
   let gold = 0
   let xp = 0
-  const loot: string[] = []
   for (const { id } of encounter.enemies) {
     const opponent = opponents[id]
     gold += opponent.gold
     xp += opponent.xp
-    if (opponent.loot) {
-      addItem(state.hero, opponent.loot)
-      loot.push(items[opponent.loot].name)
-    }
   }
   state.hero.gold += gold
   encounter.log.push(`Victory! Earned ${gold} gold and ${xp} XP.`)
+  const loot: string[] = []
+  for (const { item, chance } of locations[state.location].lootTable.entries) {
+    if (chance < 1 && Math.random() >= chance) continue
+    addItem(state.hero, item)
+    loot.push(items[item].name)
+  }
   if (loot.length) encounter.log.push(`Loot: ${loot.join(', ')}.`)
   const level = gainXp(state.hero, xp)
   if (level) encounter.log.push(level)

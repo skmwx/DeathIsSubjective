@@ -1,18 +1,24 @@
 import { items, shop } from '../content/items'
 import { home, locations, quest } from '../content/locations'
 import { itemPrice } from '../game/rules'
-import { canBuy, carried, isEquipped, questStatus } from '../game/state'
+import { canBuy, carried, isEquipped, questStatus, travelRoutes } from '../game/state'
 import type { GameState } from '../game/types'
 import { artwork, button, icon, pageTitle } from './common'
 import { itemRow } from './hero'
 
-export function worldView(state: GameState) {
-  if (state.location !== home.id) return locationView(state)
-  const destinations = Object.entries(locations).map(([id, place]) => {
+function routesView(state: GameState, heading: string) {
+  const routes = travelRoutes(state)
+  if (!routes.length) return ''
+  const destinations = routes.map(id => {
+    const place = locations[id]
     const cleared = !!state.victories[id]
+    const safe = place.level === undefined
+    const label = safe ? 'Safe Haven' : cleared ? 'Cleared' : `Level ${place.level}`
+    const symbol = safe ? 'shield' : cleared ? 'check' : 'skull'
+    const levelStyle = safe ? '' : ` level-${place.level}`
     return `<button class="destination panel" data-action="travel" data-id="${id}">
       <div class="destination-art" style="--art:url('${artwork(place.art)}')">
-        <span class="level-tag level-${place.level}">${icon(cleared ? 'check' : 'skull')}${cleared ? 'Cleared' : `Level ${place.level}`}</span>
+        <span class="level-tag${levelStyle}">${icon(symbol)}${label}</span>
       </div>
       <div class="destination-copy">
         <div class="destination-title"><h3>${place.name}</h3>${icon('arrow')}</div>
@@ -20,6 +26,14 @@ export function worldView(state: GameState) {
       </div>
     </button>`
   }).join('')
+  return `<section class="exploration" aria-labelledby="destinations-heading">
+    <div class="section-title"><h2 id="destinations-heading">${icon('compass')}${heading}</h2></div>
+    <div class="destinations">${destinations}</div>
+  </section>`
+}
+
+export function worldView(state: GameState) {
+  if (state.location !== home.id) return locationView(state)
   const status = questStatus(state)
   return `<section class="scene panel" style="--art:url('${artwork(home.art)}')">
     <span class="scene-tag">${icon('shield')} Safe Haven</span>
@@ -33,10 +47,7 @@ export function worldView(state: GameState) {
       </div>
     </div>
   </section>
-  <section class="exploration" aria-labelledby="destinations-heading">
-    <div class="section-title"><h2 id="destinations-heading">${icon('compass')} Beyond the Walls</h2><span>${Object.keys(locations).length} destinations</span></div>
-    <div class="destinations">${destinations}</div>
-  </section>
+  ${routesView(state, 'Beyond the Walls')}
   <button class="quest-banner panel" data-action="open" data-id="journal">
     <span class="tile-icon">${icon('book')}</span>
     <span class="quest-caption"><span class="eyebrow">Quest Journal</span><strong>${quest.name}</strong></span>
@@ -56,11 +67,11 @@ function locationView(state: GameState) {
       <p>${place.description}</p>
       <div class="actions">
         ${button('fight', wins ? 'Search for another encounter' : 'Search for an encounter', { symbol: 'sword', style: 'primary' })}
-        ${button('travel', 'Return to Greyhollow', { id: home.id, symbol: 'back', style: 'translucent' })}
       </div>
     </div>
   </section>
-  ${wins ? `<p class="panel-note">${icon('check')}${wins} ${wins === 1 ? 'encounter' : 'encounters'} won here.</p>` : ''}`
+  ${wins ? `<p class="panel-note">${icon('check')}${wins} ${wins === 1 ? 'encounter' : 'encounters'} won here.</p>` : ''}
+  ${routesView(state, 'Nearby Locations')}`
 }
 
 export function shopView(state: GameState, sale: boolean) {

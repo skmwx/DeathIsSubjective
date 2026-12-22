@@ -52,16 +52,24 @@ export interface Opponent {
   guardChance?: number
   gold: number
   xp: number
-  loot?: string
 }
+
+export interface LootTable {
+  // Each entry is rolled independently once per victory.
+  entries: readonly { item: string; chance: number }[]
+}
+
+export type MobList = readonly (readonly [string, ...string[]])[]
 
 export interface Location {
   name: string
   terrain: string
   description: string
   art: string
-  level: number
-  encounters: readonly (readonly string[])[]
+  level?: number
+  routes: readonly string[]
+  lootTable: LootTable
+  mobList: MobList
 }
 
 export interface Hero {
