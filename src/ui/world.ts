@@ -4,6 +4,7 @@ import { explorationChances, itemPrice, levelAtDepth, tuning } from '../game/rul
 import { canBuy, carried, isEquipped, questStatus, travelRoutes } from '../game/state'
 import type { GameState } from '../game/types'
 import { artwork, button, icon, pageTitle } from './common'
+import { factionEntrances, factionJournal } from './factions'
 import { itemRow } from './hero'
 
 function routesView(state: GameState, heading: string) {
@@ -44,6 +45,7 @@ export function worldView(state: GameState) {
       <div class="actions">
         ${button('open', 'Visit the shop', { id: 'shop', symbol: 'shop', style: 'primary' })}
         ${button('rest', 'Rest at the fire', { symbol: 'fire', style: 'translucent' })}
+        ${factionEntrances(state)}
       </div>
     </div>
   </section>
@@ -73,6 +75,7 @@ function locationView(state: GameState) {
         ${button('explore', `<strong>Explore</strong><small>${Math.round(chances.treasure * 100)}% treasure · ${Math.round(chances.encounter * 100)}% encounter</small>`, { symbol: 'compass', style: 'translucent' })}
         ${button('descend', 'Go deeper', { symbol: 'arrow', style: 'translucent', disabled: depth >= place.maxDepth })}
         ${atEntrance ? '' : button('ascend', `Return to depth ${depth - 1}`, { symbol: 'back', style: 'translucent' })}
+        ${factionEntrances(state)}
       </div>
       ${atEntrance ? '' : `<p class="travel-note">Travel to nearby locations from depth ${tuning.entryDepth}.</p>`}
     </div>
@@ -127,5 +130,6 @@ export function journalView(state: GameState) {
         ? button('claim', 'Report to the watch', { symbol: 'check', style: 'primary' })
         : '<p>Return to Greyhollow to collect the reward.</p>') : ''}
     </article>
+    ${factionJournal(state)}
   </section>`
 }

@@ -11,9 +11,10 @@ export function newGame(): GameState {
     inventory: { rustedSword: 1, wornCoat: 1, tonic: 2, draught: 1 },
     equipment: { weapon: 'rustedSword', chest: 'wornCoat', usable1: 'tonic', usable2: 'draught' },
     spells: ['spark', 'mend', null],
+    learnedSpells: [],
   }
   restoreHero(hero)
-  return { hero, location: home.id, depth: tuning.entryDepth, victories: {}, questClaimed: false, encounter: null }
+  return { hero, location: home.id, depth: tuning.entryDepth, victories: {}, questClaimed: false, factions: {}, encounter: null }
 }
 
 function restoreHero(hero: Hero) {
@@ -182,9 +183,13 @@ export function restoreWithItem(hero: Hero, id: string) {
   return `Used ${item.name}. Restored ${restored}.`
 }
 
+export function knowsSpell(hero: Hero, id: string) {
+  return Object.hasOwn(spells, id) && (!spells[id].training || hero.learnedSpells.includes(id))
+}
+
 export function attune(state: GameState, id: string) {
   const { hero } = state
-  if (!canManage(state) || !Object.hasOwn(spells, id) || hero.level < spells[id].level || hero.spells.includes(id)) return
+  if (!canManage(state) || !knowsSpell(hero, id) || hero.level < spells[id].level || hero.spells.includes(id)) return
   const slot = hero.spells.indexOf(null)
   if (slot < 0) return 'Clear a spell slot before attuning another spell.'
   hero.spells[slot] = id

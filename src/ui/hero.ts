@@ -1,8 +1,8 @@
 import { items } from '../content/items'
 import { spells } from '../content/spells'
 import { defenses, maxHealth, maxMana, xpToNext } from '../game/rules'
-import { canManage, isEquipped } from '../game/state'
-import { attributes, equipmentSlots, type Attribute, type GameState, type Item, type ItemType, type Slot } from '../game/types'
+import { canManage, isEquipped, knowsSpell } from '../game/state'
+import { attributes, equipmentSlots, type Attribute, type GameState, type Item, type ItemType, type Slot, type Spell } from '../game/types'
 import { bar, button, icon, pageTitle, type Icon } from './common'
 
 export type HeroPage = 'equipment' | 'inventory' | 'spells'
@@ -129,6 +129,13 @@ export function inventoryView(state: GameState) {
   </section>`
 }
 
+export function spellRow(spell: Spell, controls: string) {
+  return `<div class="item-row"><div class="tile-icon">${icon('spark')}</div>
+    <div class="item-copy"><h3>${spell.name}</h3><p>${spell.description}</p>
+      <span class="item-detail">${spell.cost} mana ${spell.damage ? `· ${spell.damage} base damage` : ''}</span></div>
+    <div class="row-controls">${controls}</div></div>`
+}
+
 export function spellsView(state: GameState) {
   const { hero } = state
   const locked = !canManage(state)
@@ -136,16 +143,13 @@ export function spellsView(state: GameState) {
     <div class="slot-head"><span class="eyebrow">Spell ${index + 1}</span>
     ${id ? button('forget', 'Unattune', { id: index, style: 'small', disabled: locked }) : ''}</div>
     <strong>${id ? spells[id].name : 'Empty'}</strong></div>`).join('')
-  const known = Object.entries(spells).map(([id, spell]) => {
+  const known = Object.entries(spells).filter(([id]) => knowsSpell(hero, id)).map(([id, spell]) => {
     const attuned = hero.spells.includes(id)
     const available = hero.level >= spell.level
     const action = attuned ? '<span class="quest-status positive">Attuned</span>'
       : available ? button('attune', 'Attune', { id, disabled: locked || !hero.spells.includes(null) })
       : `<span class="quest-status">Level ${spell.level}</span>`
-    return `<div class="item-row"><div class="tile-icon">${icon('spark')}</div>
-      <div class="item-copy"><h3>${spell.name}</h3><p>${spell.description}</p>
-        <span class="item-detail">${spell.cost} mana ${spell.damage ? `· ${spell.damage} base damage` : ''}</span></div>
-      <div class="row-controls">${action}</div></div>`
+    return spellRow(spell, action)
   }).join('')
   return `<section class="subpage panel">
     ${pageTitle('Spells', 'Attune up to three spells for combat.', 'spark')}

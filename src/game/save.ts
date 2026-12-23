@@ -11,6 +11,8 @@ export function loadGame(): GameState {
       const state: GameState = JSON.parse(saved)
       if (state?.hero?.stats && state.hero.equipment && state.hero.inventory && state.victories) {
         state.depth ??= tuning.entryDepth
+        state.factions ??= {}
+        state.hero.learnedSpells ??= []
         return state
       }
     }

@@ -3,14 +3,17 @@ import '@fontsource/inter/latin-500.css'
 import '@fontsource/inter/latin-600.css'
 import '@fontsource/cormorant-garamond/latin-700.css'
 import './styles.css'
+import { factions } from './content/factions'
 import { home, locations } from './content/locations'
 import { startEncounter, takeTurn, type CombatAction } from './game/combat'
 import { explore } from './game/exploration'
+import { acceptFactionQuest, buyFactionSpell, canVisitFaction, claimFactionQuest, joinFaction, promoteFaction } from './game/factions'
 import { loadGame, saveGame } from './game/save'
 import { attune, changeDepth, claimQuest, equip, forget, newGame, rest, trade, train, travel, unequip, canManage, restoreWithItem, leaveEncounter } from './game/state'
 import { attributes, equipmentSlots } from './game/types'
 import { combatView } from './ui/combat'
 import { icon } from './ui/common'
+import { factionView } from './ui/factions'
 import { equipmentView, heroSidebar, inventoryView, spellsView } from './ui/hero'
 import { journalView, shopView, worldView } from './ui/world'
 
@@ -19,7 +22,8 @@ const pages = ['world', 'shop', 'journal', 'equipment', 'inventory', 'spells'] a
 type Page = typeof pages[number]
 
 let state = loadGame()
-let view: Page = 'world'
+let view: Page | 'faction' = 'world'
+let factionId = ''
 let saved = saveGame(state)
 let sale = false
 let target = 0
@@ -42,6 +46,7 @@ function content() {
       return combatView(state, encounter, target)
     }
     case 'shop': return shopView(state, sale)
+    case 'faction': return factionView(state, factionId)
     case 'journal': return journalView(state)
     case 'equipment': return equipmentView(state)
     case 'inventory': return inventoryView(state)
@@ -52,7 +57,8 @@ function content() {
 function render() {
   const world = state.encounter ? 'Battle' : 'World'
   const locationName = locations[state.location].name
-  const pageName = { world: locationName, journal: 'Journal', shop: 'Shop', equipment: 'Equipment', inventory: 'Inventory', spells: 'Spells' }[view]
+  const pageName = view === 'faction' ? factions[factionId].name
+    : { world: locationName, journal: 'Journal', shop: 'Shop', equipment: 'Equipment', inventory: 'Inventory', spells: 'Spells' }[view]
   app.innerHTML = `<header class="topbar"><div class="topbar-inner">
     <button class="brand" data-action="open" data-id="world" aria-label="Death Is Subjective — World">
       <span class="brand-mark">${icon('crest')}</span><span>Death Is Subjective</span>
@@ -130,6 +136,13 @@ app.addEventListener('click', event => {
     case 'open':
       if (openPage(id)) commit(control, { navigate: true, persist: false })
       return
+    case 'visit-faction':
+      if (canVisitFaction(state, id)) {
+        factionId = id
+        view = 'faction'
+        commit(control, { navigate: true, persist: false })
+      }
+      return
     case 'travel':
       if (travel(state, id)) commit(control, { navigate: true })
       return
@@ -169,6 +182,11 @@ app.addEventListener('click', event => {
     case 'escape': return dispatchTurn(control, { kind: 'escape' })
     case 'rest': message = rest(state); break
     case 'claim': message = claimQuest(state); break
+    case 'join-faction': message = joinFaction(state, factionId); break
+    case 'promote-faction': message = promoteFaction(state, factionId); break
+    case 'accept-faction-quest': message = acceptFactionQuest(state, factionId, id); break
+    case 'claim-faction-quest': message = claimFactionQuest(state, factionId, id); break
+    case 'buy-faction-spell': message = buyFactionSpell(state, factionId, id); break
     case 'buy': message = trade(state, id, false); break
     case 'sell': message = trade(state, id, true); break
     case 'equip': message = equip(state, id); break

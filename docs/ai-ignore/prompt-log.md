@@ -34,3 +34,15 @@ As a result, while in a location the player will have a choice between:
 4. Decrease risk and reward down to a minimum, enabling return to a previous location or a city.
 
 After you've implemented these features, please add a short description to the docs\03_FeatureLog.md.
+
+# 004
+Introduce Magic Guild in the city.
+
+1. There is a price to join
+2. After joining, the guild offers the player quests which, in addition to normal rewards, increase player's standing with the Guild.
+3. Once the player has accumulated enough standing, they can pay a fee to be promoted to the next rank (Associate->Apprentice->...)
+4. Magic guild sells higher level spells which have certain rank as a requirement
+
+This is a first faction of many, so make it in such a way that it's possible to add more. Other factions will have different benefits with the standing increase, but the main cycle for them will be similar: pay to join, do quests to gain standing, pay to get promoted, higher rank unlocks benefits.
+
+After you've implemented these features, please add a short description to the docs\03_FeatureLog.md.

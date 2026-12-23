@@ -32,6 +32,7 @@ export interface Spell {
   cost: number
   damage?: number
   healing?: number
+  training?: { faction: string; rank: string; price: number }
 }
 
 export interface Attack {
@@ -73,6 +74,38 @@ export interface Location {
   mobList: MobList
 }
 
+export interface FactionRank {
+  id: string
+  name: string
+  standing: number
+  fee: number
+}
+
+export interface FactionQuest {
+  name: string
+  description: string
+  rank: string
+  destination: string
+  victories: number
+  gold: number
+  xp: number
+  standing: number
+}
+
+export interface Faction {
+  name: string
+  description: string
+  location: string
+  ranks: readonly [FactionRank, ...FactionRank[]]
+  quests: Readonly<Record<string, FactionQuest>>
+}
+
+export interface FactionMembership {
+  rank: string
+  standing: number
+  quests: Partial<Record<string, { startingVictories: number; claimed: boolean }>>
+}
+
 export interface Hero {
   level: number
   xp: number
@@ -84,6 +117,7 @@ export interface Hero {
   inventory: Record<string, number>
   equipment: Partial<Record<Slot, string>>
   spells: (string | null)[]
+  learnedSpells: string[]
 }
 
 export interface EncounterEnemy {
@@ -105,5 +139,6 @@ export interface GameState {
   depth: number
   victories: Record<string, number>
   questClaimed: boolean
+  factions: Partial<Record<string, FactionMembership>>
   encounter: Encounter | null
 }

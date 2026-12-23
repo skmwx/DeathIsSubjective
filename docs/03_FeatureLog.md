@@ -9,3 +9,6 @@ Replaced a fixed list of possible loot with loot tables, replaced a fixed list o
 Locations start at depth 1 and have their own depth limits. Venture deeper for tougher enemies and better rewards, then return to depth 1 to travel to a neighboring location.
 
 Explore for a chance to find gold and loot, run into an encounter, or come up empty. Fight still starts an encounter immediately.
+
+# 003
+The Magic Guild opens in Greyhollow. Pay to join as an Associate, then report completed guild quests for gold, XP, and standing. With enough standing and gold, advance to Apprentice and then Adept to buy Ember Lance and Starfall. Other factions can define their own locations, ranks, fees, quests, and rank-based benefits using the same membership system.
