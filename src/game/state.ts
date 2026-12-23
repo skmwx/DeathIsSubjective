@@ -14,7 +14,10 @@ export function newGame(): GameState {
     learnedSpells: [],
   }
   restoreHero(hero)
-  return { hero, location: home.id, depth: tuning.entryDepth, victories: {}, questClaimed: false, factions: {}, encounter: null }
+  return {
+    hero, location: home.id, exploredLocations: [home.id], depth: tuning.entryDepth,
+    victories: {}, questClaimed: false, factions: {}, encounter: null,
+  }
 }
 
 function restoreHero(hero: Hero) {
@@ -58,9 +61,14 @@ export function travelRoutes(state: GameState) {
 
 export function travel(state: GameState, id: string) {
   if (!travelRoutes(state).includes(id)) return false
+  enterLocation(state, id)
+  return true
+}
+
+function enterLocation(state: GameState, id: string) {
   state.location = id
   state.depth = tuning.entryDepth
-  return true
+  if (!state.exploredLocations.includes(id)) state.exploredLocations.push(id)
 }
 
 export function changeDepth(state: GameState, step: 1 | -1) {
@@ -209,9 +217,6 @@ export function leaveEncounter(state: GameState) {
     state.hero.gold -= Math.floor(state.hero.gold * tuning.defeatGoldLoss)
     restoreHero(state.hero)
   }
-  if (state.encounter.outcome !== 'won') {
-    state.location = home.id
-    state.depth = tuning.entryDepth
-  }
+  if (state.encounter.outcome !== 'won') enterLocation(state, home.id)
   state.encounter = null
 }

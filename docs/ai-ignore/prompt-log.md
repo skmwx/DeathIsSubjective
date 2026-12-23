@@ -54,3 +54,22 @@ After you've implemented these features, please add a short description to the d
 Sonnet 5.5 Medium
 
 Currently, the player starts with 4 spells. Remove the two spells of higher levels from the initial list, and make them to be sold at the Magic Guild instead.
+
+# 006
+Sol 6.2 High
+
+Add mapping functionality.
+Each location starts unexplored, and becomes explored once the player visits it.
+Create a map button that shows the graph of explored locations.
+
+
+# 007 (future)
+Opus 5.5 High
+
+Expand the questing system.
+Let's keep some pre-generated quests, and let's make a system that can generate one.
+Quests can be:
+1. Explore specific depth in a location. Requires the playey to just go there.
+2. Collect specific ingridient (like a herb or a stone) in a location. Requires going there and searching for ingridient.
+3. Kill specific mob
+4. 

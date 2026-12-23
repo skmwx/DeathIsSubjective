@@ -15,10 +15,11 @@ import { combatView } from './ui/combat'
 import { icon } from './ui/common'
 import { factionView } from './ui/factions'
 import { equipmentView, heroSidebar, inventoryView, spellsView } from './ui/hero'
+import { mapView } from './ui/map'
 import { journalView, shopView, worldView } from './ui/world'
 
 const app = document.querySelector<HTMLDivElement>('#app')!
-const pages = ['world', 'shop', 'journal', 'equipment', 'inventory', 'spells'] as const
+const pages = ['world', 'map', 'shop', 'journal', 'equipment', 'inventory', 'spells'] as const
 type Page = typeof pages[number]
 
 let state = loadGame()
@@ -45,6 +46,7 @@ function content() {
       if (!encounter.enemies[target]?.health) target = encounter.enemies.findIndex(enemy => enemy.health > 0)
       return combatView(state, encounter, target)
     }
+    case 'map': return mapView(state)
     case 'shop': return shopView(state, sale)
     case 'faction': return factionView(state, factionId)
     case 'journal': return journalView(state)
@@ -58,13 +60,14 @@ function render() {
   const world = state.encounter ? 'Battle' : 'World'
   const locationName = locations[state.location].name
   const pageName = view === 'faction' ? factions[factionId].name
-    : { world: locationName, journal: 'Journal', shop: 'Shop', equipment: 'Equipment', inventory: 'Inventory', spells: 'Spells' }[view]
+    : { world: locationName, map: 'Map', journal: 'Journal', shop: 'Shop', equipment: 'Equipment', inventory: 'Inventory', spells: 'Spells' }[view]
   app.innerHTML = `<header class="topbar"><div class="topbar-inner">
     <button class="brand" data-action="open" data-id="world" aria-label="Death Is Subjective — World">
       <span class="brand-mark">${icon('crest')}</span><span>Death Is Subjective</span>
     </button>
     <nav class="top-nav" aria-label="Game menu">
       <button data-action="open" data-id="world" ${view === 'world' ? 'aria-current="page"' : ''}>${icon(state.encounter ? 'sword' : 'compass')}${world}</button>
+      <button data-action="open" data-id="map" ${view === 'map' ? 'aria-current="page"' : ''}>${icon('map')}Map</button>
       <button data-action="open" data-id="journal" ${view === 'journal' ? 'aria-current="page"' : ''}>${icon('book')}Journal</button>
     </nav>
     <div class="save-tools">

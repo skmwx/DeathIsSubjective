@@ -1,3 +1,4 @@
+import { home } from '../content/locations'
 import { tuning } from './rules'
 import { newGame } from './state'
 import type { GameState } from './types'
@@ -13,6 +14,7 @@ export function loadGame(): GameState {
         state.depth ??= tuning.entryDepth
         state.factions ??= {}
         state.hero.learnedSpells ??= []
+        state.exploredLocations ??= [...new Set([home.id, state.location, ...Object.keys(state.victories)])]
         return state
       }
     }

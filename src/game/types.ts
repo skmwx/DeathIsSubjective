@@ -70,6 +70,7 @@ export interface Location {
   level?: number
   maxDepth: number
   routes: readonly string[]
+  mapPosition: readonly [column: number, row: number]
   lootTable: LootTable
   mobList: MobList
 }
@@ -136,6 +137,7 @@ export interface Encounter {
 export interface GameState {
   hero: Hero
   location: string
+  exploredLocations: string[]
   depth: number
   victories: Record<string, number>
   questClaimed: boolean

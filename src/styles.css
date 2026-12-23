@@ -204,6 +204,40 @@ h1:focus { outline: none; }
 .page-title h1, .battle-heading h1 { font-size: clamp(40px, 5vw, 60px); line-height: .96; }
 .page-title p, .quest-detail p, .battle-result p { font-size: 13px; line-height: 1.6; color: var(--muted); margin-top: 7px; }
 .link-button + .page-title { margin-top: 8px; }
+.map-board {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #4a3c4e;
+  border-radius: 7px;
+  background: radial-gradient(circle, #514254 1px, transparent 1px) center / 20px 20px,
+    radial-gradient(ellipse at top, #27202e, #151219 85%);
+}
+.map-routes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.map-routes line { stroke: #b19a79; stroke-width: 1.5; }
+.map-locations {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(92px, auto);
+  place-items: center;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.map-location {
+  display: grid;
+  gap: 4px;
+  width: min(185px, calc(100% - 12px));
+  padding: 9px 5px;
+  border: 1px solid #736271;
+  border-radius: 6px;
+  background: #211b27;
+  text-align: center;
+}
+.map-location strong { font: 700 clamp(17px, 3vw, 23px)/1 var(--serif); }
+.map-location[aria-current] { border-color: var(--gold); background: #30242a; color: var(--gold-pale); }
+.map-current { display: flex; justify-content: center; align-items: center; gap: 4px; font-size: 10px; }
+.map-current .icon { width: 12px; height: 12px; }
 .section-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 13px; }
 .segmented { display: flex; border: 1px solid var(--line); padding: 3px; border-radius: 6px; gap: 3px; }
 .segmented button { min-width: 64px; border: 0; padding: 7px 9px; border-radius: 4px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; }
