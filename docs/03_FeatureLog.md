@@ -12,3 +12,6 @@ Explore for a chance to find gold and loot, run into an encounter, or come up em
 
 # 003
 The Magic Guild opens in Greyhollow. Pay to join as an Associate, then report completed guild quests for gold, XP, and standing. With enough standing and gold, advance to Apprentice and then Adept to buy Ember Lance and Starfall. Other factions can define their own locations, ranks, fees, quests, and rank-based benefits using the same membership system.
+
+# 004
+Rime Shard and Veilfire are no longer known from the start. The Magic Guild now sells Rime Shard to Associates and Veilfire to Apprentices. Starting spells are Cinder Spark and Mending Light.

@@ -14,11 +14,13 @@ Add a few more locations and make locations a graph: it should not be possible t
 Similar as there a loot tables associated with location, make mob lists associated with location.
 
 # 002 
+Sol 6.2 High
 Propose 3 possible next steps to expand the game, favoring depth of mechanics rather than content breadth.
 
 Write the proposals into \agent-comm\expansion-proposal-01.md
 
 # 003
+Sol 6.2 High
 Expand what the player can do in a location.
 
 First, venturing deeper. When the player enters, they are at depth 1. They can choose to return, or to go deeper, increasing the risk and increasing the reward. Different locations should have different maximum depth. Player can also choose to return to previous depth.
@@ -36,6 +38,7 @@ As a result, while in a location the player will have a choice between:
 After you've implemented these features, please add a short description to the docs\03_FeatureLog.md.
 
 # 004
+Sol 6.2 High
 Introduce Magic Guild in the city.
 
 1. There is a price to join
@@ -46,3 +49,8 @@ Introduce Magic Guild in the city.
 This is a first faction of many, so make it in such a way that it's possible to add more. Other factions will have different benefits with the standing increase, but the main cycle for them will be similar: pay to join, do quests to gain standing, pay to get promoted, higher rank unlocks benefits.
 
 After you've implemented these features, please add a short description to the docs\03_FeatureLog.md.
+
+# 005
+Sonnet 5.5 Medium
+
+Currently, the player starts with 4 spells. Remove the two spells of higher levels from the initial list, and make them to be sold at the Magic Guild instead.
