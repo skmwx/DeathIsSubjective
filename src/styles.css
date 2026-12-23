@@ -191,6 +191,10 @@ h1:focus { outline: none; }
 .quest-status.positive { color: #c0d0ae; background: #222820; border-color: #455241; }
 .outing { background-position: right 53%; }
 .outing::before { background: linear-gradient(90deg, #110e17f0 0%, #140f1899 39%, #130d1721 80%), linear-gradient(0deg, #110d17ca, transparent 69%); }
+.location-actions .button { min-height: 48px; }
+.location-actions strong, .location-actions small { display: block; line-height: 1.4; }
+.location-actions small { font-size: 10px; font-weight: 400; }
+.scene-copy .travel-note { margin-top: 9px; font-size: 12px; }
 .panel-note { display: flex; align-items: center; gap: 7px; margin: 15px 0; color: var(--muted); font-size: 13px; }
 .panel-note .icon { color: var(--green); }
 

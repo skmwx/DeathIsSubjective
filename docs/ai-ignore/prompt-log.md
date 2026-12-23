@@ -17,3 +17,20 @@ Similar as there a loot tables associated with location, make mob lists associat
 Propose 3 possible next steps to expand the game, favoring depth of mechanics rather than content breadth.
 
 Write the proposals into \agent-comm\expansion-proposal-01.md
+
+# 003
+Expand what the player can do in a location.
+
+First, venturing deeper. When the player enters, they are at depth 1. They can choose to return, or to go deeper, increasing the risk and increasing the reward. Different locations should have different maximum depth. Player can also choose to return to previous depth.
+
+Second, player can explore. Exploring has a chance of an encounter, and a chance to locate some treasure.
+
+Let's leave the current ability of searching for encounter, which allows player to jump directly into combat.
+
+As a result, while in a location the player will have a choice between:
+1. Fight
+2. Search with a risk to end up in a fight
+3. Increase risk and reward (up to a maximum).
+4. Decrease risk and reward down to a minimum, enabling return to a previous location or a city.
+
+After you've implemented these features, please add a short description to the docs\03_FeatureLog.md.

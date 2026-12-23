@@ -55,7 +55,7 @@ export interface Opponent {
 }
 
 export interface LootTable {
-  // Each entry is rolled independently once per victory.
+  // Each entry is rolled independently when awarding loot.
   entries: readonly { item: string; chance: number }[]
 }
 
@@ -67,6 +67,7 @@ export interface Location {
   description: string
   art: string
   level?: number
+  maxDepth: number
   routes: readonly string[]
   lootTable: LootTable
   mobList: MobList
@@ -101,6 +102,7 @@ export interface Encounter {
 export interface GameState {
   hero: Hero
   location: string
+  depth: number
   victories: Record<string, number>
   questClaimed: boolean
   encounter: Encounter | null

@@ -1,6 +1,6 @@
 import { items, shop } from '../content/items'
 import { home, locations, quest } from '../content/locations'
-import { itemPrice } from '../game/rules'
+import { explorationChances, itemPrice, levelAtDepth, tuning } from '../game/rules'
 import { canBuy, carried, isEquipped, questStatus, travelRoutes } from '../game/state'
 import type { GameState } from '../game/types'
 import { artwork, button, icon, pageTitle } from './common'
@@ -57,17 +57,24 @@ export function worldView(state: GameState) {
 }
 
 function locationView(state: GameState) {
+  const { depth } = state
   const place = locations[state.location]
   const wins = state.victories[state.location] ?? 0
+  const chances = explorationChances(depth)
+  const atEntrance = depth === tuning.entryDepth
   return `<section class="scene outing panel" style="--art:url('${artwork(place.art)}')">
-    <span class="scene-tag">${icon('skull')} Recommended level ${place.level}</span>
+    <span class="scene-tag">${icon('skull')} Recommended level ${levelAtDepth(place.level ?? tuning.entryDepth, depth)}</span>
     <div class="scene-copy">
-      <div class="eyebrow">${icon('pin')}${place.terrain}</div>
+      <div class="eyebrow">${icon('pin')}${place.terrain} · Depth ${depth} of ${place.maxDepth}</div>
       <h1 tabindex="-1">${place.name}</h1>
       <p>${place.description}</p>
-      <div class="actions">
-        ${button('fight', wins ? 'Search for another encounter' : 'Search for an encounter', { symbol: 'sword', style: 'primary' })}
+      <div class="actions location-actions">
+        ${button('fight', 'Fight', { symbol: 'sword', style: 'primary' })}
+        ${button('explore', `<strong>Explore</strong><small>${Math.round(chances.treasure * 100)}% treasure · ${Math.round(chances.encounter * 100)}% encounter</small>`, { symbol: 'compass', style: 'translucent' })}
+        ${button('descend', 'Go deeper', { symbol: 'arrow', style: 'translucent', disabled: depth >= place.maxDepth })}
+        ${atEntrance ? '' : button('ascend', `Return to depth ${depth - 1}`, { symbol: 'back', style: 'translucent' })}
       </div>
+      ${atEntrance ? '' : `<p class="travel-note">Travel to nearby locations from depth ${tuning.entryDepth}.</p>`}
     </div>
   </section>
   ${wins ? `<p class="panel-note">${icon('check')}${wins} ${wins === 1 ? 'encounter' : 'encounters'} won here.</p>` : ''}

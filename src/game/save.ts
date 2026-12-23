@@ -1,3 +1,4 @@
+import { tuning } from './rules'
 import { newGame } from './state'
 import type { GameState } from './types'
 
@@ -8,7 +9,10 @@ export function loadGame(): GameState {
     const saved = localStorage.getItem(saveKey)
     if (saved) {
       const state: GameState = JSON.parse(saved)
-      if (state?.hero?.stats && state.hero.equipment && state.hero.inventory && state.victories) return state
+      if (state?.hero?.stats && state.hero.equipment && state.hero.inventory && state.victories) {
+        state.depth ??= tuning.entryDepth
+        return state
+      }
     }
   } catch {
     // A missing or unreadable save starts a fresh game.

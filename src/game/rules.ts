@@ -17,6 +17,18 @@ export const tuning = {
   charismaRate: 0.025,
   maximumDiscount: 0.25,
   defeatGoldLoss: 0.2,
+  entryDepth: 1,
+  enemyHealthPerDepth: 0.15,
+  enemyAttackPerDepth: 1,
+  rewardPerDepth: 0.25,
+  exploreEncounterChance: 0.25,
+  exploreEncounterPerDepth: 0.08,
+  exploreEncounterCap: 0.5,
+  exploreTreasureChance: 0.35,
+  exploreTreasurePerDepth: 0.03,
+  exploreTreasureCap: 0.45,
+  exploreTreasureGold: 4,
+  exploreLootMultiplier: 0.3,
   escapeBase: 0.6,
   escapePerLevel: 0.12,
   guardDamageMultiplier: 0.5,
@@ -30,6 +42,35 @@ export const tuning = {
   damageStatFactor: 0.05,
   maxMitigation: 0.75,
   maxOpponents: 3,
+}
+
+export function levelAtDepth(level: number, depth: number) {
+  return level + depth - tuning.entryDepth
+}
+
+export function opponentAtDepth(opponent: Opponent, depth: number): Opponent {
+  const extraDepth = depth - tuning.entryDepth
+  if (!extraDepth) return opponent
+  const attackBonus = extraDepth * tuning.enemyAttackPerDepth
+  return {
+    ...opponent,
+    level: levelAtDepth(opponent.level, depth),
+    health: Math.round(opponent.health * (1 + extraDepth * tuning.enemyHealthPerDepth)),
+    physicalAttack: opponent.physicalAttack + attackBonus,
+    magicalAttack: opponent.magicalAttack + attackBonus,
+  }
+}
+
+export function depthRewardMultiplier(depth: number) {
+  return 1 + (depth - tuning.entryDepth) * tuning.rewardPerDepth
+}
+
+export function explorationChances(depth: number) {
+  const extraDepth = depth - tuning.entryDepth
+  return {
+    encounter: Math.min(tuning.exploreEncounterCap, tuning.exploreEncounterChance + extraDepth * tuning.exploreEncounterPerDepth),
+    treasure: Math.min(tuning.exploreTreasureCap, tuning.exploreTreasureChance + extraDepth * tuning.exploreTreasurePerDepth),
+  }
 }
 
 export function xpToNext(level: number) {

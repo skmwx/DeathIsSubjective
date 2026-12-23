@@ -4,3 +4,8 @@ Added more locations.
 Made locations into a graph instead of a list, allowing player to navigate the world instead of having access to everything at once.
 
 Replaced a fixed list of possible loot with loot tables, replaced a fixed list of mobs with mob lists.
+
+# 002
+Locations start at depth 1 and have their own depth limits. Venture deeper for tougher enemies and better rewards, then return to depth 1 to travel to a neighboring location.
+
+Explore for a chance to find gold and loot, run into an encounter, or come up empty. Fight still starts an encounter immediately.

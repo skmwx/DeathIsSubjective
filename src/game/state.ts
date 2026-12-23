@@ -2,7 +2,7 @@ import { items, shop } from '../content/items'
 import { home, locations, quest } from '../content/locations'
 import { spells } from '../content/spells'
 import { itemPrice, maxHealth, maxMana, tuning, xpToNext } from './rules'
-import { type Attribute, type GameState, type Hero, type Slot, equipmentSlots } from './types'
+import { type Attribute, type GameState, type Hero, type LootTable, type Slot, equipmentSlots } from './types'
 
 export function newGame(): GameState {
   const hero: Hero = {
@@ -13,7 +13,7 @@ export function newGame(): GameState {
     spells: ['spark', 'mend', null],
   }
   restoreHero(hero)
-  return { hero, location: home.id, victories: {}, questClaimed: false, encounter: null }
+  return { hero, location: home.id, depth: tuning.entryDepth, victories: {}, questClaimed: false, encounter: null }
 }
 
 function restoreHero(hero: Hero) {
@@ -52,12 +52,20 @@ export function train(state: GameState, attribute: Attribute) {
 }
 
 export function travelRoutes(state: GameState) {
-  return state.encounter ? [] : locations[state.location].routes
+  return state.encounter || state.depth > tuning.entryDepth ? [] : locations[state.location].routes
 }
 
 export function travel(state: GameState, id: string) {
   if (!travelRoutes(state).includes(id)) return false
   state.location = id
+  state.depth = tuning.entryDepth
+  return true
+}
+
+export function changeDepth(state: GameState, step: 1 | -1) {
+  const depth = state.depth + step
+  if (state.encounter || depth < tuning.entryDepth || depth > locations[state.location].maxDepth) return false
+  state.depth = depth
   return true
 }
 
@@ -88,8 +96,19 @@ export function isEquipped(hero: Hero, id: string) {
   return Object.values(hero.equipment).includes(id)
 }
 
-export function addItem(hero: Hero, id: string) {
+function addItem(hero: Hero, id: string) {
   hero.inventory[id] = carried(hero, id) + 1
+}
+
+export function awardLoot(hero: Hero, table: LootTable, multiplier = 1) {
+  const loot: string[] = []
+  for (const { item, chance } of table.entries) {
+    const adjustedChance = chance * multiplier
+    if (adjustedChance < 1 && Math.random() >= adjustedChance) continue
+    addItem(hero, item)
+    loot.push(items[item].name)
+  }
+  return loot
 }
 
 function removeItem(hero: Hero, id: string) {
@@ -185,6 +204,9 @@ export function leaveEncounter(state: GameState) {
     state.hero.gold -= Math.floor(state.hero.gold * tuning.defeatGoldLoss)
     restoreHero(state.hero)
   }
-  if (state.encounter.outcome !== 'won') state.location = home.id
+  if (state.encounter.outcome !== 'won') {
+    state.location = home.id
+    state.depth = tuning.entryDepth
+  }
   state.encounter = null
 }

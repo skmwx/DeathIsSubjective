@@ -5,8 +5,9 @@ import '@fontsource/cormorant-garamond/latin-700.css'
 import './styles.css'
 import { home, locations } from './content/locations'
 import { startEncounter, takeTurn, type CombatAction } from './game/combat'
+import { explore } from './game/exploration'
 import { loadGame, saveGame } from './game/save'
-import { attune, claimQuest, equip, forget, newGame, rest, trade, train, travel, unequip, canManage, restoreWithItem, leaveEncounter } from './game/state'
+import { attune, changeDepth, claimQuest, equip, forget, newGame, rest, trade, train, travel, unequip, canManage, restoreWithItem, leaveEncounter } from './game/state'
 import { attributes, equipmentSlots } from './game/types'
 import { combatView } from './ui/combat'
 import { icon } from './ui/common'
@@ -136,6 +137,21 @@ app.addEventListener('click', event => {
       if (startEncounter(state)) {
         target = 0
         commit(control, { navigate: true })
+      }
+      return
+    case 'explore': {
+      message = explore(state)
+      if (message) {
+        const navigate = !!state.encounter
+        if (navigate) target = 0
+        commit(control, { navigate, message })
+      }
+      return
+    }
+    case 'descend':
+    case 'ascend':
+      if (changeDepth(state, action === 'descend' ? 1 : -1)) {
+        commit(control, { message: `You are now at depth ${state.depth} of ${locations[state.location].maxDepth}.` })
       }
       return
     case 'leave':

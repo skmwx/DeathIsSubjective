@@ -3,7 +3,7 @@ import { locations } from '../content/locations'
 import { opponents } from '../content/opponents'
 import { spells } from '../content/spells'
 import { equippedWeapon, highestEnemyLevel, spellHealing } from '../game/combat'
-import { attackDetails, escapeChance, maxHealth, maxMana, tuning } from '../game/rules'
+import { attackDetails, escapeChance, maxHealth, maxMana, opponentAtDepth, tuning } from '../game/rules'
 import type { Encounter, GameState } from '../game/types'
 import { artwork, bar, button, escapeText, icon } from './common'
 
@@ -14,7 +14,7 @@ export function combatView(state: GameState, encounter: Encounter, target: numbe
   const { outcome } = encounter
   const fighting = outcome === 'fighting'
   const enemies = encounter.enemies.map((enemy, index) => {
-    const opponent = opponents[enemy.id]
+    const opponent = opponentAtDepth(opponents[enemy.id], state.depth)
     return `<div class="enemy ${target === index && fighting ? 'targeted' : ''} ${!enemy.health ? 'fallen' : ''}">
       <div class="enemy-symbol">${icon(enemy.health ? 'skull' : 'check')}</div>
       <h2>${opponent.name}</h2><p>Level ${opponent.level}${enemy.guarding && enemy.health ? ' · Guarding' : ''}</p>
@@ -26,7 +26,7 @@ export function combatView(state: GameState, encounter: Encounter, target: numbe
   const log = encounter.log.map(entry => `<li>${escapeText(entry)}</li>`).join('')
   return `<section class="subpage battle panel">
     <div class="battle-heading" style="--art:url('${artwork(place.art)}')">
-      <div class="eyebrow">${icon('pin')}${place.name}</div>
+      <div class="eyebrow">${icon('pin')}${place.name} · Depth ${state.depth}</div>
       <h1 tabindex="-1">${fighting ? 'Encounter' : outcomes[outcome]}</h1>
       ${fighting ? `<span class="scene-tag">Turn ${encounter.turn}</span>` : ''}
     </div>
@@ -45,7 +45,7 @@ export function combatView(state: GameState, encounter: Encounter, target: numbe
 function actionPanel(state: GameState, encounter: Encounter, target: number) {
   const { hero } = state
   const enemy = encounter.enemies[target]
-  const opponent = opponents[enemy.id]
+  const opponent = opponentAtDepth(opponents[enemy.id], state.depth)
   const weapon = equippedWeapon(hero)
   const strike = attackDetails(hero, opponent, 'physical', weapon.damage ?? 3, weapon.toHit ?? 0, enemy.guarding)
   const spellsReady = hero.spells.flatMap(id => {
@@ -69,7 +69,7 @@ function actionPanel(state: GameState, encounter: Encounter, target: number) {
       ${button('attack', `<strong>Attack</strong><small>${weapon.name} · ${Math.round(strike.chance * 100)}% hit</small>`, { symbol: 'sword', style: 'primary' })}
       ${spellsReady.join('')}${supplies.join('')}
       ${button('guard', `<strong>Defend</strong><small>Halve damage · +${tuning.guardMana} mana</small>`, { symbol: 'shield' })}
-      ${button('escape', `<strong>Escape</strong><small>${Math.round(escapeChance(hero, highestEnemyLevel(encounter)) * 100)}% chance</small>`, { symbol: 'exit' })}
+      ${button('escape', `<strong>Escape</strong><small>${Math.round(escapeChance(hero, highestEnemyLevel(encounter, state.depth)) * 100)}% chance</small>`, { symbol: 'exit' })}
     </div>
   </section>`
 }
