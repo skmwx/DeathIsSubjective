@@ -18,3 +18,10 @@ Rime Shard and Veilfire are no longer known from the start. The Magic Guild now 
 
 # 005
 Follow Siltglass Causeway from Mourningwood to Saltmere, a harbor city with an inn and a merchant. Explore Blacktide Vaults from Saltmere or Witchthorn Barrow for tougher encounters and a chance to find the Tideglass Pendant.
+
+# 006
+Taverns open in Greyhollow and Saltmere. Each has a notice board of generated quests that stays the same while you are in the city and is replaced once you leave. Pre-written quests from the watch and the Magic Guild remain.
+
+Quests come in several types: explore a location to a given depth, search a location for an ingredient (at the risk of an encounter), kill a number of a specific mob, defeat an Alpha, Ancient or Epic boss, or carry a parcel to or from a contact in another city. Searching, facing a boss and meeting a contact appear as actions at the right location. Generated quests can be abandoned from the journal.
+
+The generator takes a level, a reward adjustment and a difficulty adjustment, the last two from -3 to +3. Difficulty changes distance, quantity and enemy level; reward changes gold and XP by 20% per step. Tavern offers are configured in src/content/taverns.ts, quest texts, ingredients, parcels and boss ranks in src/content/quests.ts, and the formulas' constants in questTuning in src/game/rules.ts.

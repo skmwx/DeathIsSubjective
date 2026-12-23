@@ -1,11 +1,12 @@
 import { items } from '../content/items'
-import { home, locations, quest } from '../content/locations'
+import { home, locations } from '../content/locations'
 import { explorationChances, itemPrice, levelAtDepth, tuning } from '../game/rules'
-import { availableShop, canBuy, carried, isEquipped, questStatus, travelRoutes } from '../game/state'
+import { availableShop, canBuy, carried, isEquipped, travelRoutes } from '../game/state'
 import type { GameState } from '../game/types'
 import { artwork, button, icon, pageTitle } from './common'
-import { factionEntrances, factionJournal } from './factions'
+import { factionEntrances } from './factions'
 import { itemRow } from './hero'
+import { questActions, questBanners } from './quests'
 
 function routesView(state: GameState, heading: string) {
   const routes = travelRoutes(state)
@@ -46,23 +47,15 @@ export function worldView(state: GameState) {
       <p>${place.description}</p>
       <div class="actions">
         ${button('open', 'Visit the shop', { id: 'shop', symbol: 'shop', style: 'primary' })}
+        ${button('visit-tavern', 'Visit the tavern', { symbol: 'flask', style: 'translucent' })}
         ${button('rest', settlement.restLabel, { symbol: 'fire', style: 'translucent' })}
         ${factionEntrances(state)}
+        ${questActions(state)}
       </div>
     </div>
   </section>
   ${routesView(state, 'Beyond the Walls')}
-  ${atHome ? questBanner(state) : ''}`
-}
-
-function questBanner(state: GameState) {
-  const status = questStatus(state)
-  return `<button class="quest-banner panel" data-action="open" data-id="journal">
-    <span class="tile-icon">${icon('book')}</span>
-    <span class="quest-caption"><span class="eyebrow">Quest Journal</span><strong>${quest.name}</strong></span>
-    <span class="quest-status ${status !== 'In progress' ? 'positive' : ''}">${status}</span>
-    ${icon('chevron')}
-  </button>`
+  ${questBanners(state)}`
 }
 
 function locationView(state: GameState) {
@@ -80,6 +73,7 @@ function locationView(state: GameState) {
       <div class="actions location-actions">
         ${button('fight', 'Fight', { symbol: 'sword', style: 'primary' })}
         ${button('explore', `<strong>Explore</strong><small>${Math.round(chances.treasure * 100)}% treasure · ${Math.round(chances.encounter * 100)}% encounter</small>`, { symbol: 'compass', style: 'translucent' })}
+        ${questActions(state)}
         ${button('descend', 'Go deeper', { symbol: 'arrow', style: 'translucent', disabled: depth >= place.maxDepth })}
         ${atEntrance ? '' : button('ascend', `Return to depth ${depth - 1}`, { symbol: 'back', style: 'translucent' })}
         ${factionEntrances(state)}
@@ -115,29 +109,5 @@ export function shopView(state: GameState, sale: boolean) {
       <span class="price">${icon('coin')}${hero.gold} gold</span>
     </div>
     <div class="rows">${rows || '<p class="empty">Your pack is empty.</p>'}</div>
-  </section>`
-}
-
-export function journalView(state: GameState) {
-  const status = questStatus(state)
-  const ready = status === 'Ready to report'
-  const atHome = state.location === home.id && !state.encounter
-  return `<section class="subpage panel">
-    ${pageTitle('Quest Journal', 'Keep track of unfinished business in the Ashen Marches.', 'book')}
-    <article class="quest-detail">
-      <div class="eyebrow">${quest.giver}</div>
-      <h2>${quest.name}</h2>
-      <p>${quest.description}</p>
-      <div class="quest-objectives">
-        <p>${icon(state.victories[quest.destination] ? 'check' : 'sword')} Defeat the threat on Hollow Road</p>
-        <p>${icon(state.questClaimed ? 'check' : 'pin')} Report to the Greyhollow watch</p>
-      </div>
-      <div class="actions"><span class="quest-status ${status !== 'In progress' ? 'positive' : ''}">${status}</span>
-        <span class="price">${icon('coin')}${quest.gold} gold · ${quest.xp} XP</span></div>
-      ${ready ? (atHome
-        ? button('claim', 'Report to the watch', { symbol: 'check', style: 'primary' })
-        : '<p>Return to Greyhollow to collect the reward.</p>') : ''}
-    </article>
-    ${factionJournal(state)}
   </section>`
 }

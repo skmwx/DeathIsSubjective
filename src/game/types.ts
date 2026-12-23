@@ -44,6 +44,7 @@ export interface Attack {
 
 export interface Opponent {
   name: string
+  plural: string
   level: number
   health: number
   physicalAttack: number
@@ -81,9 +82,79 @@ export interface Location {
   mobList: MobList
   settlement?: {
     shop: Shop
+    tavern: Tavern
+    contacts: readonly [string, ...string[]]
     restLabel: string
     restMessage: string
   }
+}
+
+// What each quest type asks for. After adding a type here, the compiler points to every place that
+// needs an entry for it: objective rules, reward, generator, templates and UI wording.
+export interface QuestObjectives {
+  victories: { location: string; count: number }
+  explore: { location: string; depth: number }
+  collect: { ingredient: string; location: string; depth: number; count: number }
+  kill: { opponent: string; level: number; count: number }
+  boss: { opponent: string; rank: string; location: string; depth: number }
+  deliver: { parcel: string; sender: string; from: string; recipient: string; to: string }
+}
+export type QuestType = keyof QuestObjectives
+// Types excluded here only appear in pre-written quests.
+export type GeneratedQuestType = Exclude<QuestType, 'victories'>
+export type QuestObjective<T extends QuestType = QuestType> = { [K in T]: { type: K } & QuestObjectives[K] }[T]
+
+export interface Quest {
+  name: string
+  description: string
+  giver: string
+  level?: number
+  objective: QuestObjective
+  reportTo: string
+  gold: number
+  xp: number
+  standing?: number
+}
+
+export interface QuestRecord {
+  quest: Quest
+  progress: number
+  claimed: boolean
+  faction?: string
+  generated?: boolean
+}
+
+export type QuestAdjustment = -3 | -2 | -1 | 0 | 1 | 2 | 3
+
+export interface QuestRequest {
+  level: number
+  reward?: QuestAdjustment
+  difficulty?: QuestAdjustment
+}
+
+export interface QuestTemplate {
+  name: string
+  description: string
+}
+
+export interface Ingredient {
+  name: string
+  plural: string
+  locations: readonly string[]
+}
+
+export interface BossRank {
+  name: string
+  levelBonus: number
+  healthMultiplier: number
+  attackBonus: number
+  rewardMultiplier: number
+}
+
+export interface Tavern {
+  name: string
+  description: string
+  offers: readonly { levelOffset: number; reward?: QuestAdjustment; difficulty?: QuestAdjustment }[]
 }
 
 export interface FactionRank {
@@ -93,16 +164,8 @@ export interface FactionRank {
   fee: number
 }
 
-export interface FactionQuest {
-  name: string
-  description: string
-  rank: string
-  destination: string
-  victories: number
-  gold: number
-  xp: number
-  standing: number
-}
+// The faction supplies the giver and the place to report.
+export type FactionQuest = Omit<Quest, 'giver' | 'reportTo'> & { rank: string; standing: number }
 
 export interface Faction {
   name: string
@@ -115,7 +178,6 @@ export interface Faction {
 export interface FactionMembership {
   rank: string
   standing: number
-  quests: Partial<Record<string, { startingVictories: number; claimed: boolean }>>
 }
 
 export interface Hero {
@@ -136,10 +198,12 @@ export interface EncounterEnemy {
   id: string
   health: number
   guarding: boolean
+  bossRank?: string
 }
 
 export interface Encounter {
   enemies: EncounterEnemy[]
+  questId?: string
   turn: number
   log: string[]
   outcome: 'fighting' | 'won' | 'lost' | 'escaped'
@@ -151,7 +215,9 @@ export interface GameState {
   exploredLocations: string[]
   depth: number
   victories: Record<string, number>
-  questClaimed: boolean
+  quests: Record<string, QuestRecord>
+  tavernQuests: Record<string, Quest> | null
+  questsGenerated: number
   factions: Partial<Record<string, FactionMembership>>
   encounter: Encounter | null
 }

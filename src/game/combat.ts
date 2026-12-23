@@ -1,8 +1,10 @@
 import { items } from '../content/items'
 import { locations } from '../content/locations'
 import { opponents } from '../content/opponents'
+import { bossRanks } from '../content/quests'
 import { spells } from '../content/spells'
-import { attackDetails, depthRewardMultiplier, enemyHitChance, escapeChance, incomingDamage, maxHealth, maxMana, opponentAtDepth, tuning } from './rules'
+import { recordQuestEvent } from './quest-objectives'
+import { attackDetails, bossOpponent, depthRewardMultiplier, enemyHitChance, escapeChance, incomingDamage, maxHealth, maxMana, opponentAtDepth, tuning } from './rules'
 import { awardLoot, gainXp, restoreWithItem } from './state'
 import type { DamageType, Encounter, EncounterEnemy, GameState, Hero } from './types'
 
@@ -18,10 +20,25 @@ export function startEncounter(state: GameState) {
   if (state.encounter || !mobList?.length) return false
   const wins = state.victories[state.location] ?? 0
   const party = mobList[wins % mobList.length].slice(0, tuning.maxOpponents)
-  const enemies = party.map(id => ({ id, health: opponentAtDepth(opponents[id], state.depth).health, guarding: false }))
-  const names = enemies.map(enemy => opponents[enemy.id].name).join(', ')
-  state.encounter = { enemies, turn: 1, log: [`You encounter ${names}.`], outcome: 'fighting' }
+  beginEncounter(state, party.map(id => ({ id })))
   return true
+}
+
+export function startBossEncounter(state: GameState, questId: string, id: string, bossRank: string) {
+  if (state.encounter) return false
+  beginEncounter(state, [{ id, bossRank }], questId)
+  return true
+}
+
+function beginEncounter(state: GameState, party: Pick<EncounterEnemy, 'id' | 'bossRank'>[], questId?: string) {
+  const enemies = party.map(enemy => ({ ...enemy, health: encounterOpponent(enemy, state.depth).health, guarding: false }))
+  const names = enemies.map(enemy => encounterOpponent(enemy, state.depth).name).join(', ')
+  state.encounter = { enemies, questId, turn: 1, log: [`You encounter ${names}.`], outcome: 'fighting' }
+}
+
+export function encounterOpponent({ id, bossRank }: Pick<EncounterEnemy, 'id' | 'bossRank'>, depth: number) {
+  const opponent = opponentAtDepth(opponents[id], depth)
+  return bossRank ? bossOpponent(opponent, bossRanks[bossRank]) : opponent
 }
 
 export function equippedWeapon(hero: Hero) {
@@ -29,7 +46,7 @@ export function equippedWeapon(hero: Hero) {
 }
 
 export function highestEnemyLevel(encounter: Encounter, depth: number) {
-  return Math.max(...encounter.enemies.filter(enemy => enemy.health > 0).map(enemy => opponentAtDepth(opponents[enemy.id], depth).level))
+  return Math.max(...encounter.enemies.filter(enemy => enemy.health > 0).map(enemy => encounterOpponent(enemy, depth).level))
 }
 
 export function spellHealing(hero: Hero, base: number) {
@@ -37,7 +54,7 @@ export function spellHealing(hero: Hero, base: number) {
 }
 
 function strike(encounter: Encounter, hero: Hero, enemy: EncounterEnemy, depth: number, name: string, type: DamageType, power: number, bonus = 0) {
-  const opponent = opponentAtDepth(opponents[enemy.id], depth)
+  const opponent = encounterOpponent(enemy, depth)
   const { chance, damage } = attackDetails(hero, opponent, type, power, bonus, enemy.guarding)
   if (Math.random() >= chance) {
     encounter.log.push(`${name} misses ${opponent.name}.`)
@@ -100,7 +117,7 @@ function heroTurn(hero: Hero, encounter: Encounter, depth: number, action: Comba
 function enemyTurn(hero: Hero, encounter: Encounter, depth: number, guarding: boolean) {
   for (const enemy of encounter.enemies) {
     if (!enemy.health) continue
-    const opponent = opponentAtDepth(opponents[enemy.id], depth)
+    const opponent = encounterOpponent(enemy, depth)
     enemy.guarding = Math.random() < (opponent.guardChance ?? 0)
     if (enemy.guarding) {
       encounter.log.push(`${opponent.name} takes a defensive stance.`)
@@ -127,8 +144,8 @@ function rewardVictory(state: GameState, encounter: Encounter) {
   state.victories[state.location] = (state.victories[state.location] ?? 0) + 1
   let gold = 0
   let xp = 0
-  for (const { id } of encounter.enemies) {
-    const opponent = opponents[id]
+  for (const enemy of encounter.enemies) {
+    const opponent = encounterOpponent(enemy, state.depth)
     gold += opponent.gold
     xp += opponent.xp
   }
@@ -141,6 +158,10 @@ function rewardVictory(state: GameState, encounter: Encounter) {
   if (loot.length) encounter.log.push(`Loot: ${loot.join(', ')}.`)
   const level = gainXp(state.hero, xp)
   if (level) encounter.log.push(level)
+  encounter.log.push(...recordQuestEvent(state, {
+    kind: 'victory', location: state.location, questId: encounter.questId,
+    enemies: encounter.enemies.map(enemy => ({ id: enemy.id, level: encounterOpponent(enemy, state.depth).level })),
+  }))
 }
 
 export function takeTurn(state: GameState, action: CombatAction) {

@@ -2,6 +2,7 @@ import type { Location } from '../game/types'
 import { shops } from './items'
 import { lootTables } from './loot-tables'
 import { mobLists } from './mob-lists'
+import { taverns } from './taverns'
 
 export const home = {
   id: 'greyhollow',
@@ -17,6 +18,8 @@ export const home = {
   mobList: mobLists.settlement,
   settlement: {
     shop: shops.greyhollow,
+    tavern: taverns.greyhollow,
+    contacts: ['Captain Aldren', 'Widow Tamsin', 'Bram the Chandler'],
     restLabel: 'Rest at the fire',
     restMessage: 'You rest by the village fire.',
   },
@@ -81,6 +84,8 @@ export const locations: Record<string, Location> = {
     lootTable: lootTables.settlement, mobList: mobLists.settlement,
     settlement: {
       shop: shops.saltmere,
+      tavern: taverns.saltmere,
+      contacts: ['Harbormaster Oriel', 'Cass the Netmaker', 'Brother Fenn'],
       restLabel: 'Rest at the inn',
       restMessage: 'You rest at the harbor inn.',
     },
@@ -92,13 +97,4 @@ export const locations: Record<string, Location> = {
     mapPosition: [2, 5],
     lootTable: lootTables.vaults, mobList: mobLists.vaults,
   },
-}
-
-export const quest = {
-  name: 'A Road Gone Quiet',
-  giver: 'The Greyhollow watch',
-  description: 'A trade wagon never made it to the gate. Find out what is stalking Hollow Road, then report back in Greyhollow.',
-  destination: 'road',
-  gold: 18,
-  xp: 14,
 }

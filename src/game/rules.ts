@@ -1,5 +1,5 @@
 import { items } from '../content/items'
-import type { Attack, DamageType, Hero, Opponent } from './types'
+import type { Attack, BossRank, DamageType, Hero, Opponent, QuestAdjustment, QuestType } from './types'
 
 export const tuning = {
   initialGold: 28,
@@ -42,6 +42,27 @@ export const tuning = {
   damageStatFactor: 0.05,
   maxMitigation: 0.75,
   maxOpponents: 3,
+  searchFindChance: 0.45,
+}
+
+export const questTuning = {
+  baseGold: 8,
+  goldPerLevel: 6,
+  baseXp: 6,
+  xpPerLevel: 6,
+  rewardPerAdjustment: 0.2,
+  typeReward: { victories: 1, explore: 0.6, collect: 1.1, kill: 1.2, boss: 1.4, deliver: 0.9 } satisfies Record<QuestType, number>,
+  baseCount: 4,
+  countPerDifficulty: 1,
+  // Quests that also grow in quantity gain levels more slowly.
+  levelPerDifficulty: 1,
+  countedLevelPerDifficulty: 0.5,
+  baseTravel: 2,
+  travelPerDifficulty: 1,
+  // How much a step of unwanted travel counts against a site, compared to one level of mismatch.
+  travelWeight: 0.25,
+  // Sites scoring this close to the best match are all considered, for variety.
+  matchTolerance: 0.3,
 }
 
 export function levelAtDepth(level: number, depth: number) {
@@ -59,6 +80,43 @@ export function opponentAtDepth(opponent: Opponent, depth: number): Opponent {
     physicalAttack: opponent.physicalAttack + attackBonus,
     magicalAttack: opponent.magicalAttack + attackBonus,
   }
+}
+
+export function bossOpponent(opponent: Opponent, rank: BossRank): Opponent {
+  return {
+    ...opponent,
+    name: `${rank.name} ${opponent.name}`,
+    level: opponent.level + rank.levelBonus,
+    health: Math.round(opponent.health * rank.healthMultiplier),
+    physicalAttack: opponent.physicalAttack + rank.attackBonus,
+    magicalAttack: opponent.magicalAttack + rank.attackBonus,
+    gold: Math.round(opponent.gold * rank.rewardMultiplier),
+    xp: Math.round(opponent.xp * rank.rewardMultiplier),
+  }
+}
+
+export function questReward(type: QuestType, level: number, adjustment: QuestAdjustment) {
+  const multiplier = questTuning.typeReward[type] * (1 + adjustment * questTuning.rewardPerAdjustment)
+  return {
+    gold: Math.round((questTuning.baseGold + level * questTuning.goldPerLevel) * multiplier),
+    xp: Math.round((questTuning.baseXp + level * questTuning.xpPerLevel) * multiplier),
+  }
+}
+
+export function questCount(difficulty: QuestAdjustment) {
+  return Math.max(1, questTuning.baseCount + difficulty * questTuning.countPerDifficulty)
+}
+
+export function questTargetLevel(level: number, difficulty: QuestAdjustment, counted: boolean) {
+  return Math.max(1, level + difficulty * (counted ? questTuning.countedLevelPerDifficulty : questTuning.levelPerDifficulty))
+}
+
+export function questTargetTravel(difficulty: QuestAdjustment) {
+  return Math.max(1, questTuning.baseTravel + difficulty * questTuning.travelPerDifficulty)
+}
+
+export function searchChances(depth: number) {
+  return { encounter: explorationChances(depth).encounter, find: tuning.searchFindChance }
 }
 
 export function depthRewardMultiplier(depth: number) {

@@ -1,9 +1,8 @@
 import { items } from '../content/items'
 import { locations } from '../content/locations'
-import { opponents } from '../content/opponents'
 import { spells } from '../content/spells'
-import { equippedWeapon, highestEnemyLevel, spellHealing } from '../game/combat'
-import { attackDetails, escapeChance, maxHealth, maxMana, opponentAtDepth, tuning } from '../game/rules'
+import { encounterOpponent, equippedWeapon, highestEnemyLevel, spellHealing } from '../game/combat'
+import { attackDetails, escapeChance, maxHealth, maxMana, tuning } from '../game/rules'
 import type { Encounter, GameState } from '../game/types'
 import { artwork, bar, button, escapeText, icon } from './common'
 
@@ -14,10 +13,10 @@ export function combatView(state: GameState, encounter: Encounter, target: numbe
   const { outcome } = encounter
   const fighting = outcome === 'fighting'
   const enemies = encounter.enemies.map((enemy, index) => {
-    const opponent = opponentAtDepth(opponents[enemy.id], state.depth)
+    const opponent = encounterOpponent(enemy, state.depth)
     return `<div class="enemy ${target === index && fighting ? 'targeted' : ''} ${!enemy.health ? 'fallen' : ''}">
       <div class="enemy-symbol">${icon(enemy.health ? 'skull' : 'check')}</div>
-      <h2>${opponent.name}</h2><p>Level ${opponent.level}${enemy.guarding && enemy.health ? ' · Guarding' : ''}</p>
+      <h2>${opponent.name}</h2><p>Level ${opponent.level}${enemy.bossRank ? ' · Boss' : ''}${enemy.guarding && enemy.health ? ' · Guarding' : ''}</p>
       ${bar('Health', enemy.health, opponent.health, 'health', 'heart')}
       ${fighting ? `<button class="button small" data-action="target" data-id="${index}" aria-label="Target ${opponent.name}" aria-pressed="${target === index}"
         ${!enemy.health ? 'disabled' : ''}>${!enemy.health ? 'Defeated' : target === index ? 'Targeted' : 'Target'}</button>` : ''}
@@ -45,7 +44,7 @@ export function combatView(state: GameState, encounter: Encounter, target: numbe
 function actionPanel(state: GameState, encounter: Encounter, target: number) {
   const { hero } = state
   const enemy = encounter.enemies[target]
-  const opponent = opponentAtDepth(opponents[enemy.id], state.depth)
+  const opponent = encounterOpponent(enemy, state.depth)
   const weapon = equippedWeapon(hero)
   const strike = attackDetails(hero, opponent, 'physical', weapon.damage ?? 3, weapon.toHit ?? 0, enemy.guarding)
   const spellsReady = hero.spells.flatMap(id => {

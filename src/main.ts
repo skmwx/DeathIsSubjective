@@ -8,22 +8,24 @@ import { home, locations } from './content/locations'
 import { startEncounter, takeTurn, type CombatAction } from './game/combat'
 import { explore } from './game/exploration'
 import { acceptFactionQuest, buyFactionSpell, canVisitFaction, claimFactionQuest, joinFaction, promoteFaction } from './game/factions'
+import { abandonQuest, acceptTavernQuest, claimQuest, findQuest, performQuestAction, visitTavern } from './game/quests'
 import { loadGame, saveGame } from './game/save'
-import { attune, availableShop, changeDepth, claimQuest, equip, forget, newGame, rest, trade, train, travel, unequip, canManage, restoreWithItem, leaveEncounter } from './game/state'
+import { attune, availableShop, changeDepth, equip, forget, newGame, rest, trade, train, travel, unequip, canManage, restoreWithItem, leaveEncounter } from './game/state'
 import { attributes, equipmentSlots } from './game/types'
 import { combatView } from './ui/combat'
 import { icon } from './ui/common'
 import { factionView } from './ui/factions'
 import { equipmentView, heroSidebar, inventoryView, spellsView } from './ui/hero'
 import { mapView } from './ui/map'
-import { journalView, shopView, worldView } from './ui/world'
+import { journalView, tavernView } from './ui/quests'
+import { shopView, worldView } from './ui/world'
 
 const app = document.querySelector<HTMLDivElement>('#app')!
 const pages = ['world', 'map', 'shop', 'journal', 'equipment', 'inventory', 'spells'] as const
 type Page = typeof pages[number]
 
 let state = loadGame()
-let view: Page | 'faction' = 'world'
+let view: Page | 'faction' | 'tavern' = 'world'
 let factionId = ''
 let saved = saveGame(state)
 let sale = false
@@ -49,6 +51,7 @@ function content() {
     case 'map': return mapView(state)
     case 'shop': return shopView(state, sale)
     case 'faction': return factionView(state, factionId)
+    case 'tavern': return tavernView(state)
     case 'journal': return journalView(state)
     case 'equipment': return equipmentView(state)
     case 'inventory': return inventoryView(state)
@@ -60,7 +63,7 @@ function render() {
   const world = state.encounter ? 'Battle' : 'World'
   const locationName = locations[state.location].name
   const pageName = view === 'faction' ? factions[factionId].name
-    : { world: locationName, map: 'Map', journal: 'Journal', shop: 'Shop', equipment: 'Equipment', inventory: 'Inventory', spells: 'Spells' }[view]
+    : { world: locationName, map: 'Map', journal: 'Journal', shop: 'Shop', tavern: 'Tavern', equipment: 'Equipment', inventory: 'Inventory', spells: 'Spells' }[view]
   app.innerHTML = `<header class="topbar"><div class="topbar-inner">
     <button class="brand" data-action="open" data-id="world" aria-label="Death Is Subjective — World">
       <span class="brand-mark">${icon('crest')}</span><span>Death Is Subjective</span>
@@ -135,6 +138,7 @@ app.addEventListener('click', event => {
   if (!control || control.disabled) return
   const { action, id = '' } = control.dataset
   let message: string | undefined
+  let updates: string[] | undefined
   switch (action) {
     case 'open':
       if (openPage(id)) commit(control, { navigate: true, persist: false })
@@ -146,8 +150,15 @@ app.addEventListener('click', event => {
         commit(control, { navigate: true, persist: false })
       }
       return
+    case 'visit-tavern':
+      if (visitTavern(state)) {
+        view = 'tavern'
+        commit(control, { navigate: true })
+      }
+      return
     case 'travel':
-      if (travel(state, id)) commit(control, { navigate: true })
+      updates = travel(state, id)
+      if (updates) commit(control, { navigate: true, message: updates.join(' ') })
       return
     case 'fight':
       if (startEncounter(state)) {
@@ -155,8 +166,9 @@ app.addEventListener('click', event => {
         commit(control, { navigate: true })
       }
       return
-    case 'explore': {
-      message = explore(state)
+    case 'explore':
+    case 'quest-action': {
+      message = action === 'explore' ? explore(state) : performQuestAction(state, id)
       if (message) {
         const navigate = !!state.encounter
         if (navigate) target = 0
@@ -166,8 +178,9 @@ app.addEventListener('click', event => {
     }
     case 'descend':
     case 'ascend':
-      if (changeDepth(state, action === 'descend' ? 1 : -1)) {
-        commit(control, { message: `You are now at depth ${state.depth} of ${locations[state.location].maxDepth}.` })
+      updates = changeDepth(state, action === 'descend' ? 1 : -1)
+      if (updates) {
+        commit(control, { message: [`You are now at depth ${state.depth} of ${locations[state.location].maxDepth}.`, ...updates].join(' ') })
       }
       return
     case 'leave':
@@ -184,11 +197,17 @@ app.addEventListener('click', event => {
     case 'combat-item': return dispatchTurn(control, { kind: 'item', id })
     case 'escape': return dispatchTurn(control, { kind: 'escape' })
     case 'rest': message = rest(state); break
-    case 'claim': message = claimQuest(state); break
+    case 'claim-quest': message = claimQuest(state, id); break
+    case 'accept-tavern-quest': message = acceptTavernQuest(state, id); break
+    case 'abandon-quest': {
+      const record = findQuest(state, id)
+      if (record && window.confirm(`Abandon ${record.quest.name}? Your progress on it will be lost.`)) message = abandonQuest(state, id)
+      break
+    }
     case 'join-faction': message = joinFaction(state, factionId); break
     case 'promote-faction': message = promoteFaction(state, factionId); break
     case 'accept-faction-quest': message = acceptFactionQuest(state, factionId, id); break
-    case 'claim-faction-quest': message = claimFactionQuest(state, factionId, id); break
+    case 'claim-faction-quest': message = claimFactionQuest(state, id); break
     case 'buy-faction-spell': message = buyFactionSpell(state, factionId, id); break
     case 'buy': message = trade(state, id, false); break
     case 'sell': message = trade(state, id, true); break

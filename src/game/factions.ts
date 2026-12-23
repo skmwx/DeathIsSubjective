@@ -1,8 +1,9 @@
 import { factions } from '../content/factions'
 import { spells } from '../content/spells'
+import { addQuest, completeQuest, findQuest } from './quests'
 import { tuning } from './rules'
-import { gainXp, knowsSpell } from './state'
-import type { GameState } from './types'
+import { knowsSpell } from './state'
+import type { GameState, Quest } from './types'
 
 export function factionsAt(location: string) {
   return Object.entries(factions).filter(([, faction]) => faction.location === location)
@@ -34,7 +35,7 @@ export function joinFaction(state: GameState, factionId: string) {
   const faction = factions[factionId]
   const rank = faction.ranks[0]
   state.hero.gold -= rank.fee
-  state.factions[factionId] = { rank: rank.id, standing: 0, quests: {} }
+  state.factions[factionId] = { rank: rank.id, standing: 0 }
   return `You joined the ${faction.name} as ${rank.name} for ${rank.fee} gold.`
 }
 
@@ -60,41 +61,36 @@ export function promoteFaction(state: GameState, factionId: string) {
   return `You were promoted to ${next.name} in the ${factions[factionId].name} for ${next.fee} gold.`
 }
 
-export function factionQuestProgress(state: GameState, factionId: string, questId: string) {
-  const quest = factions[factionId].quests[questId]
-  const progress = state.factions[factionId]?.quests[questId]
-  if (!progress) return { status: 'Available', victories: 0 } as const
-  if (progress.claimed) return { status: 'Complete', victories: quest.victories } as const
-  const wins = (state.victories[quest.destination] ?? 0) - progress.startingVictories
-  return wins >= quest.victories
-    ? { status: 'Ready to report', victories: quest.victories } as const
-    : { status: 'In progress', victories: wins } as const
+export function factionQuestId(factionId: string, questId: string) {
+  return `${factionId}/${questId}`
+}
+
+export function factionQuest(factionId: string, questId: string): Quest {
+  const { name, location, quests } = factions[factionId]
+  const { rank: _, ...quest } = quests[questId]
+  return { ...quest, giver: name, reportTo: location }
 }
 
 export function acceptFactionQuest(state: GameState, factionId: string, questId: string) {
   if (!canVisitFaction(state, factionId)) return
   const faction = factions[factionId]
-  if (!Object.hasOwn(faction.quests, questId)) return
-  const quest = faction.quests[questId]
-  if (!hasFactionRank(state, factionId, quest.rank)) return
-  const member = state.factions[factionId]!
-  if (member.quests[questId]) return
-  member.quests[questId] = { startingVictories: state.victories[quest.destination] ?? 0, claimed: false }
+  if (!Object.hasOwn(faction.quests, questId) || !hasFactionRank(state, factionId, faction.quests[questId].rank)) return
+  const id = factionQuestId(factionId, questId)
+  if (findQuest(state, id)) return
+  const quest = factionQuest(factionId, questId)
+  addQuest(state, id, quest, { faction: factionId })
   return `Accepted ${quest.name}.`
 }
 
-export function claimFactionQuest(state: GameState, factionId: string, questId: string) {
-  if (!canVisitFaction(state, factionId)) return
-  const faction = factions[factionId]
-  if (!Object.hasOwn(faction.quests, questId)) return
-  const progress = state.factions[factionId]?.quests[questId]
-  if (!progress || factionQuestProgress(state, factionId, questId).status !== 'Ready to report') return
-  const quest = faction.quests[questId]
-  progress.claimed = true
-  state.factions[factionId]!.standing += quest.standing
-  state.hero.gold += quest.gold
-  const level = gainXp(state.hero, quest.xp)
-  return `Completed ${quest.name}. Earned ${quest.gold} gold, ${quest.xp} XP, and ${quest.standing} standing with the ${faction.name}.${level ? ' ' + level : ''}`
+export function claimFactionQuest(state: GameState, id: string) {
+  const record = findQuest(state, id)
+  const factionId = record?.faction
+  if (!factionId || !canVisitFaction(state, factionId)) return
+  const result = completeQuest(state, id)
+  if (!result) return
+  const standing = record.quest.standing ?? 0
+  state.factions[factionId]!.standing += standing
+  return [result.reward, `Gained ${standing} standing with the ${factions[factionId].name}.`, result.level].filter(Boolean).join(' ')
 }
 
 export function canBuyFactionSpell(state: GameState, factionId: string, spellId: string) {

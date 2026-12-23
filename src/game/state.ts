@@ -1,8 +1,10 @@
 import { items } from '../content/items'
-import { home, locations, quest } from '../content/locations'
+import { home, locations } from '../content/locations'
+import { startingQuests } from '../content/quests'
 import { spells } from '../content/spells'
+import { initialProgress, recordQuestEvent } from './quest-objectives'
 import { itemPrice, maxHealth, maxMana, tuning, xpToNext } from './rules'
-import { type Attribute, type GameState, type Hero, type LootTable, type Slot, equipmentSlots } from './types'
+import { type Attribute, type GameState, type Hero, type LootTable, type QuestRecord, type Slot, equipmentSlots } from './types'
 
 export function newGame(): GameState {
   const hero: Hero = {
@@ -16,8 +18,13 @@ export function newGame(): GameState {
   restoreHero(hero)
   return {
     hero, location: home.id, exploredLocations: [home.id], depth: tuning.entryDepth,
-    victories: {}, questClaimed: false, factions: {}, encounter: null,
+    victories: {}, quests: newQuestLog(), tavernQuests: null, questsGenerated: 0, factions: {}, encounter: null,
   }
+}
+
+export function newQuestLog(): Record<string, QuestRecord> {
+  return Object.fromEntries(Object.entries(startingQuests).map(([id, quest]) =>
+    [id, { quest, progress: initialProgress(quest.objective, home.id), claimed: false }]))
 }
 
 function restoreHero(hero: Hero) {
@@ -59,23 +66,29 @@ export function travelRoutes(state: GameState) {
   return state.encounter || state.depth > tuning.entryDepth ? [] : locations[state.location].routes
 }
 
+// Travel and depth changes return any quest updates, or nothing if the move is not possible.
 export function travel(state: GameState, id: string) {
-  if (!travelRoutes(state).includes(id)) return false
-  enterLocation(state, id)
-  return true
+  if (!travelRoutes(state).includes(id)) return
+  return enterLocation(state, id)
+}
+
+function arrive(state: GameState) {
+  return recordQuestEvent(state, { kind: 'arrival', location: state.location, depth: state.depth })
 }
 
 function enterLocation(state: GameState, id: string) {
+  state.tavernQuests = null
   state.location = id
   state.depth = tuning.entryDepth
   if (!state.exploredLocations.includes(id)) state.exploredLocations.push(id)
+  return arrive(state)
 }
 
 export function changeDepth(state: GameState, step: 1 | -1) {
   const depth = state.depth + step
-  if (state.encounter || depth < tuning.entryDepth || depth > locations[state.location].maxDepth) return false
+  if (state.encounter || depth < tuning.entryDepth || depth > locations[state.location].maxDepth) return
   state.depth = depth
-  return true
+  return arrive(state)
 }
 
 export function rest(state: GameState) {
@@ -83,19 +96,6 @@ export function rest(state: GameState) {
   if (!settlement || state.encounter) return
   restoreHero(state.hero)
   return `${settlement.restMessage} Health and mana restored.`
-}
-
-export function questStatus(state: GameState) {
-  if (state.questClaimed) return 'Complete'
-  return state.victories[quest.destination] ? 'Ready to report' : 'In progress'
-}
-
-export function claimQuest(state: GameState) {
-  if (state.location !== home.id || state.encounter || questStatus(state) !== 'Ready to report') return
-  state.questClaimed = true
-  state.hero.gold += quest.gold
-  const level = gainXp(state.hero, quest.xp)
-  return `Quest complete. You received ${quest.gold} gold and ${quest.xp} XP.${level ? ' ' + level : ''}`
 }
 
 export function carried(hero: Hero, id: string) {

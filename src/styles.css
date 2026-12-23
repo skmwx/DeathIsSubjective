@@ -193,8 +193,8 @@ h1:focus { outline: none; }
 .outing { background-position: right 53%; }
 .outing::before { background: linear-gradient(90deg, #110e17f0 0%, #140f1899 39%, #130d1721 80%), linear-gradient(0deg, #110d17ca, transparent 69%); }
 .location-actions .button { min-height: 48px; }
-.location-actions strong, .location-actions small { display: block; line-height: 1.4; }
-.location-actions small { font-size: 10px; font-weight: 400; }
+.scene .actions strong, .scene .actions small { display: block; line-height: 1.4; }
+.scene .actions small { font-size: 10px; font-weight: 400; }
 .scene-copy .travel-note { margin-top: 9px; font-size: 12px; }
 .panel-note { display: flex; align-items: center; gap: 7px; margin: 15px 0; color: var(--muted); font-size: 13px; }
 .panel-note .icon { color: var(--green); }
@@ -262,12 +262,11 @@ h1:focus { outline: none; }
 .quest-detail h2 { font-size: 36px; line-height: 1; margin-top: 4px; }
 .quest-objectives { display: grid; gap: 4px; border-block: 1px solid var(--line); margin: 15px 0; padding: 8px 0 12px; }
 .quest-objectives .icon { color: var(--gold); margin-right: 5px; width: 14px; height: 14px; }
-.quest-detail > .button { margin-top: 15px; }
+.quest-card-actions { margin-top: 15px; }
 .faction-membership { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-.faction-membership > .button { margin-top: 0; }
-.faction-section { margin-top: 22px; }
-.faction-quest h3 { font-size: 28px; line-height: 1; }
-.faction-quest .eyebrow { margin-bottom: 5px; }
+.page-section { margin-top: 22px; }
+.quest-card h3 { font-size: 28px; line-height: 1; }
+.quest-card .eyebrow { margin-bottom: 5px; }
 .faction-stock .row-controls { flex-wrap: wrap; }
 
 .battle { overflow: hidden; padding: 0; }

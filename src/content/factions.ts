@@ -15,22 +15,22 @@ export const factions: Readonly<Record<string, Faction>> = {
       'road-wards': {
         name: 'Wards Along the Road',
         description: 'Clear the stretch of Hollow Road where the guild plans to set new wards.',
-        rank: 'associate', destination: 'road', victories: 1, gold: 10, xp: 10, standing: 1,
+        rank: 'associate', objective: { type: 'victories', location: 'road', count: 1 }, gold: 10, xp: 10, standing: 1,
       },
       'cold-beacon': {
         name: 'The Cold Beacon',
         description: 'Drive off the occupants of Cinderwatch so the guild can examine the old beacon.',
-        rank: 'associate', destination: 'cinderwatch', victories: 1, gold: 12, xp: 12, standing: 1,
+        rank: 'associate', objective: { type: 'victories', location: 'cinderwatch', count: 1 }, gold: 12, xp: 12, standing: 1,
       },
       'sunken-bells': {
         name: 'The Sunken Bells',
         description: 'Secure the Sunken Chapel against its restless guardians before the guild studies the bells.',
-        rank: 'apprentice', destination: 'chapel', victories: 2, gold: 24, xp: 22, standing: 2,
+        rank: 'apprentice', objective: { type: 'victories', location: 'chapel', count: 2 }, gold: 24, xp: 22, standing: 2,
       },
       'waterline': {
         name: 'Marks at the Waterline',
         description: 'Make Reedwater Ford safe for the guild to inspect the marks on the stepping stones.',
-        rank: 'apprentice', destination: 'ford', victories: 1, gold: 15, xp: 16, standing: 1,
+        rank: 'apprentice', objective: { type: 'victories', location: 'ford', count: 1 }, gold: 15, xp: 16, standing: 1,
       },
     },
   },

@@ -68,7 +68,7 @@ Sol 6.2 High
 Add 3 more locations to the game, one of them being a second city.
 
 # 008 (future)
-Opus 5.5 Medium
+Opus 5.6 High
 
 Expand the questing system.
 Let's keep some pre-generated quests, and make a system that can generate quests procedurally. 
@@ -87,4 +87,4 @@ The generator should take the following parameters:
 
 Quests should regenerate once player leaves the city, they should remain the same as long as the player is in it.
 
-Add one more quest giving locations to the city: the tavern, which should 
+Add one new quest giving locations to the city: the tavern, which should have only procedurally generated quests.
