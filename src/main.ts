@@ -9,7 +9,7 @@ import { startEncounter, takeTurn, type CombatAction } from './game/combat'
 import { explore } from './game/exploration'
 import { acceptFactionQuest, buyFactionSpell, canVisitFaction, claimFactionQuest, joinFaction, promoteFaction } from './game/factions'
 import { loadGame, saveGame } from './game/save'
-import { attune, changeDepth, claimQuest, equip, forget, newGame, rest, trade, train, travel, unequip, canManage, restoreWithItem, leaveEncounter } from './game/state'
+import { attune, availableShop, changeDepth, claimQuest, equip, forget, newGame, rest, trade, train, travel, unequip, canManage, restoreWithItem, leaveEncounter } from './game/state'
 import { attributes, equipmentSlots } from './game/types'
 import { combatView } from './ui/combat'
 import { icon } from './ui/common'
@@ -32,7 +32,7 @@ let toastTimer: number | undefined
 
 function openPage(id: string) {
   const page = pages.find(name => name === id)
-  if (!page || (page === 'shop' && (state.location !== home.id || state.encounter))) return false
+  if (!page || (page === 'shop' && !availableShop(state))) return false
   view = page
   if (page === 'shop') sale = false
   return true

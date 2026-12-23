@@ -62,6 +62,12 @@ export interface LootTable {
 
 export type MobList = readonly (readonly [string, ...string[]])[]
 
+export interface Shop {
+  name: string
+  description: string
+  stock: readonly string[]
+}
+
 export interface Location {
   name: string
   terrain: string
@@ -73,6 +79,11 @@ export interface Location {
   mapPosition: readonly [column: number, row: number]
   lootTable: LootTable
   mobList: MobList
+  settlement?: {
+    shop: Shop
+    restLabel: string
+    restMessage: string
+  }
 }
 
 export interface FactionRank {

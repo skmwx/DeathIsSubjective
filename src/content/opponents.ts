@@ -53,4 +53,20 @@ export const opponents: Record<string, Opponent> = {
     ],
     guardChance: 0.15, gold: 24, xp: 31,
   },
+  saltstalker: {
+    name: 'Saltstalker', level: 3, health: 31, physicalAttack: 3, magicalAttack: 0, defense: 8,
+    attacks: [
+      { name: 'Shell Rake', type: 'physical', chance: 0.84, damage: 7 },
+      { name: 'Rushing Bite', type: 'physical', chance: 0.68, damage: 10 },
+    ],
+    gold: 23, xp: 30,
+  },
+  floodgateSentinel: {
+    name: 'Floodgate Sentinel', level: 4, health: 41, physicalAttack: 4, magicalAttack: 3, defense: 13,
+    attacks: [
+      { name: 'Chain Sweep', type: 'physical', chance: 0.82, damage: 9 },
+      { name: 'Brine Surge', type: 'magical', chance: 0.75, damage: 10 },
+    ],
+    guardChance: 0.15, gold: 34, xp: 42,
+  },
 }

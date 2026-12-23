@@ -1,7 +1,7 @@
-import { items, shop } from '../content/items'
+import { items } from '../content/items'
 import { home, locations, quest } from '../content/locations'
 import { explorationChances, itemPrice, levelAtDepth, tuning } from '../game/rules'
-import { canBuy, carried, isEquipped, questStatus, travelRoutes } from '../game/state'
+import { availableShop, canBuy, carried, isEquipped, questStatus, travelRoutes } from '../game/state'
 import type { GameState } from '../game/types'
 import { artwork, button, icon, pageTitle } from './common'
 import { factionEntrances, factionJournal } from './factions'
@@ -13,7 +13,7 @@ function routesView(state: GameState, heading: string) {
   const destinations = routes.map(id => {
     const place = locations[id]
     const cleared = !!state.victories[id]
-    const safe = place.level === undefined
+    const safe = !!place.settlement
     const label = safe ? 'Safe Haven' : cleared ? 'Cleared' : `Level ${place.level}`
     const symbol = safe ? 'shield' : cleared ? 'check' : 'skull'
     const levelStyle = safe ? '' : ` level-${place.level}`
@@ -34,23 +34,30 @@ function routesView(state: GameState, heading: string) {
 }
 
 export function worldView(state: GameState) {
-  if (state.location !== home.id) return locationView(state)
-  const status = questStatus(state)
-  return `<section class="scene panel" style="--art:url('${artwork(home.art)}')">
+  const place = locations[state.location]
+  const { settlement } = place
+  if (!settlement) return locationView(state)
+  const atHome = state.location === home.id
+  return `<section class="scene panel" style="--art:url('${artwork(place.art)}')">
     <span class="scene-tag">${icon('shield')} Safe Haven</span>
     <div class="scene-copy">
-      <div class="eyebrow">${icon('pin')}${home.region}</div>
-      <h1 tabindex="-1">${home.name}</h1>
-      <p>${home.description}</p>
+      <div class="eyebrow">${icon('pin')}${atHome ? home.region : place.terrain}</div>
+      <h1 tabindex="-1">${place.name}</h1>
+      <p>${place.description}</p>
       <div class="actions">
         ${button('open', 'Visit the shop', { id: 'shop', symbol: 'shop', style: 'primary' })}
-        ${button('rest', 'Rest at the fire', { symbol: 'fire', style: 'translucent' })}
+        ${button('rest', settlement.restLabel, { symbol: 'fire', style: 'translucent' })}
         ${factionEntrances(state)}
       </div>
     </div>
   </section>
   ${routesView(state, 'Beyond the Walls')}
-  <button class="quest-banner panel" data-action="open" data-id="journal">
+  ${atHome ? questBanner(state) : ''}`
+}
+
+function questBanner(state: GameState) {
+  const status = questStatus(state)
+  return `<button class="quest-banner panel" data-action="open" data-id="journal">
     <span class="tile-icon">${icon('book')}</span>
     <span class="quest-caption"><span class="eyebrow">Quest Journal</span><strong>${quest.name}</strong></span>
     <span class="quest-status ${status !== 'In progress' ? 'positive' : ''}">${status}</span>
@@ -85,6 +92,7 @@ function locationView(state: GameState) {
 }
 
 export function shopView(state: GameState, sale: boolean) {
+  const shop = availableShop(state)!
   const { hero } = state
   const stock = sale ? Object.keys(hero.inventory) : shop.stock
   const rows = stock.map(id => {
@@ -97,7 +105,7 @@ export function shopView(state: GameState, sale: boolean) {
       ${button(sale ? 'sell' : 'buy', label, { id, disabled: sale ? equipped : !canBuy(state, id) })}`, sale ? owned : undefined)
   }).join('')
   return `<section class="subpage panel">
-    ${button('open', 'Back to Greyhollow', { id: 'world', symbol: 'back', style: 'link-button' })}
+    ${button('open', `Back to ${locations[state.location].name}`, { id: 'world', symbol: 'back', style: 'link-button' })}
     ${pageTitle(shop.name, shop.description, 'shop')}
     <div class="section-toolbar">
       <div class="segmented" aria-label="Trade mode">

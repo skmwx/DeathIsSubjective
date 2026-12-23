@@ -1,4 +1,4 @@
-import { items, shop } from '../content/items'
+import { items } from '../content/items'
 import { home, locations, quest } from '../content/locations'
 import { spells } from '../content/spells'
 import { itemPrice, maxHealth, maxMana, tuning, xpToNext } from './rules'
@@ -79,9 +79,10 @@ export function changeDepth(state: GameState, step: 1 | -1) {
 }
 
 export function rest(state: GameState) {
-  if (state.location !== home.id || state.encounter) return
+  const settlement = locations[state.location].settlement
+  if (!settlement || state.encounter) return
   restoreHero(state.hero)
-  return 'You rest by the village fire. Health and mana restored.'
+  return `${settlement.restMessage} Health and mana restored.`
 }
 
 export function questStatus(state: GameState) {
@@ -131,14 +132,18 @@ function removeItem(hero: Hero, id: string) {
   }
 }
 
+export function availableShop(state: GameState) {
+  if (!state.encounter) return locations[state.location].settlement?.shop
+}
+
 export function canBuy(state: GameState, id: string) {
   const { hero } = state
-  return shop.stock.includes(id) && hero.gold >= itemPrice(hero, id, false)
+  return !!availableShop(state)?.stock.includes(id) && hero.gold >= itemPrice(hero, id, false)
     && (items[id].type === 'usable' || !carried(hero, id))
 }
 
 export function trade(state: GameState, id: string, sale: boolean) {
-  if (state.location !== home.id || state.encounter || !Object.hasOwn(items, id)) return
+  if (!availableShop(state) || !Object.hasOwn(items, id)) return
   const { hero } = state
   const price = itemPrice(hero, id, sale)
   if (sale) {

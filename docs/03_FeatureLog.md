@@ -15,3 +15,6 @@ The Magic Guild opens in Greyhollow. Pay to join as an Associate, then report co
 
 # 004
 Rime Shard and Veilfire are no longer known from the start. The Magic Guild now sells Rime Shard to Associates and Veilfire to Apprentices. Starting spells are Cinder Spark and Mending Light.
+
+# 005
+Follow Siltglass Causeway from Mourningwood to Saltmere, a harbor city with an inn and a merchant. Explore Blacktide Vaults from Saltmere or Witchthorn Barrow for tougher encounters and a chance to find the Tideglass Pendant.

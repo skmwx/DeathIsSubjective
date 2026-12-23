@@ -62,14 +62,19 @@ Add mapping functionality.
 Each location starts unexplored, and becomes explored once the player visits it.
 Create a map button that shows the graph of explored locations.
 
+# 007 
+Sol 6.2 High
 
-# 007 (future)
+Add 3 more locations to the game, one of them being a second city.
+
+# 008 (future)
 Opus 5.5 High
 
 Expand the questing system.
-Let's keep some pre-generated quests, and let's make a system that can generate one.
-Quests can be:
-1. Explore specific depth in a location. Requires the playey to just go there.
-2. Collect specific ingridient (like a herb or a stone) in a location. Requires going there and searching for ingridient.
-3. Kill specific mob
-4. 
+Let's keep some pre-generated quests, and make a system that can generate quests procedurally.
+
+Quests can be of different types (make it in such a way that new types can be added in the future):
+1. Explore specific depth in a location. Requires the player to just go there.
+2. Collect specific ingridient (like a herb or a stone) in a location. Requires going there and searching for said ingridient until the needed quantity is accumulated. Searching risks an encounter with a mob.
+3. Kill N specific mobs.
+4. Kill boss mob in a location; should be like a normal mob, only stronger, with some qualifier like Alpha or Ancient or Epic.

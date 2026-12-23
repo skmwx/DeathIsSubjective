@@ -1,7 +1,7 @@
 import type { LootTable } from '../game/types'
 
 export const lootTables = {
-  village: { entries: [] },
+  settlement: { entries: [] },
   road: { entries: [
     { item: 'pelt', chance: 1 },
     { item: 'tonic', chance: 0.25 },
@@ -26,5 +26,13 @@ export const lootTables = {
   barrow: { entries: [
     { item: 'seed', chance: 1 },
     { item: 'boneRing', chance: 0.35 },
+  ] },
+  causeway: { entries: [
+    { item: 'tonic', chance: 0.55 },
+    { item: 'draught', chance: 0.45 },
+  ] },
+  vaults: { entries: [
+    { item: 'shard', chance: 1 },
+    { item: 'tideglassPendant', chance: 0.35 },
   ] },
 } satisfies Record<string, LootTable>
