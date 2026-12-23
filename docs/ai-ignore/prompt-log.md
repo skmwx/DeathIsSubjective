@@ -68,13 +68,23 @@ Sol 6.2 High
 Add 3 more locations to the game, one of them being a second city.
 
 # 008 (future)
-Opus 5.5 High
+Opus 5.5 Medium
 
 Expand the questing system.
-Let's keep some pre-generated quests, and make a system that can generate quests procedurally.
+Let's keep some pre-generated quests, and make a system that can generate quests procedurally. 
 
 Quests can be of different types (make it in such a way that new types can be added in the future):
-1. Explore specific depth in a location. Requires the player to just go there.
-2. Collect specific ingridient (like a herb or a stone) in a location. Requires going there and searching for said ingridient until the needed quantity is accumulated. Searching risks an encounter with a mob.
+1. Explore a specific location (including depth). Requires the player to just go there.
+2. Collect ingridient (like a herb or a stone) in a location. Requires going there and searching for said ingridient until the needed quantity is accumulated. Searching risks an encounter with a mob.
 3. Kill N specific mobs.
 4. Kill boss mob in a location; should be like a normal mob, only stronger, with some qualifier like Alpha or Ancient or Epic.
+5. Deliver a message or a small item to or from a contact in another city.
+
+The generator should take the following parameters:
+- level, which is the expected player's level for the quest (the quests are not locked and player is free to take too easy or too difficult one)
+- reward adjustment from -3 to +3, default 0. Makes the reward for the quest higher or lower, with 0 keeping it default.
+- difficulty adjustment from -3 to +3, default 0. Makes the difficulty of the quest (distance to travel, number of items or mobs, level of mobs or bosses) higher or lower, with 0 keeping it default.
+
+Quests should regenerate once player leaves the city, they should remain the same as long as the player is in it.
+
+Add one more quest giving locations to the city: the tavern, which should 

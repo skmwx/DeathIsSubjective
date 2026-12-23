@@ -41,7 +41,7 @@ As the player explores and quests, they collect loot, some of which is equippabl
 Left-hand column shows player's level and experience, stats, health and mana, gold.
 Below there is a menu: equipment, inventory, spells.
 
-Central section of the screen is either an exploration interface showing a location, a shop interface or a combat interface.
+Central section of the screen is an interface of for the player's current activity: an exploration interface showing a location, shop interface, guild interface, or a combat interface.
 
 # Combat
 Combat is turn-based and is detailed in 01_Combat.md
